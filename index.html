@@ -35,10 +35,12 @@ footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px sol
 footer button{flex:1;font:inherit;font-weight:600;padding:13px;border-radius:12px;border:0}
 .main{background:var(--pick);color:#fff}.ghost{background:#eceae4;color:var(--ink)}
 .sum{background:#fff;border:2px solid var(--pick);border-radius:14px;padding:14px;margin-bottom:12px}
+.rec{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;font-size:14px}.rec table{width:100%;border-collapse:collapse;margin-top:8px}.rec td{padding:4px 2px;border-top:1px solid var(--line)}
 .help{font-size:13px;color:var(--sub);margin:0 0 10px}
 </style></head><body>
 <header><h1>토익 매일 30분 <span style="font-weight:400;font-size:13px;color:var(--sub)">· 시험판</span></h1>
-<div class="row"><select id="setSel"></select><span id="timer">⏱ 0:00</span><span id="prog">0/0</span></div></header>
+<div class="row"><select id="setSel"></select><span id="timer">⏱ 0:00</span><span id="prog">0/0</span><button class="tb" id="recBtn" style="padding:4px 9px">💾 기록</button></div></header>
+<input type="file" id="fileIn" accept=".json,application/json" style="display:none">
 <main id="main"></main>
 <footer><button class="ghost" id="resetBtn">처음부터</button><button class="main" id="submitBtn">채점하기</button></footer>
 <script>
@@ -75,10 +77,40 @@ const L="ABCD";let cur,st,tick;
 const $=s=>document.querySelector(s),key=id=>"toeic_"+id;
 function load(id){cur=SETS.find(x=>x.id===id);localStorage.setItem("toeic_last",id);
  st=JSON.parse(localStorage.getItem(key(id))||"null")||{ans:{},out:{},guess:{},skill:{},start:null,end:null,done:false};render()}
-function save(){localStorage.setItem(key(cur.id),JSON.stringify(st))}
+function save(){st.updated=Date.now();localStorage.setItem(key(cur.id),JSON.stringify(st))}
+let showRec=false;
+const hist=()=>{try{const h=JSON.parse(localStorage.getItem("toeic_history")||"[]");return Array.isArray(h)?h:[]}catch(e){return[]}};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const stamp=d=>{d=new Date(d);const p=n=>String(n).padStart(2,"0");return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"-"+p(d.getHours())+p(d.getMinutes())};
+const ds=d=>{d=new Date(d);return (d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
+function recHTML(){const h=hist().slice(-10).reverse(),le=localStorage.getItem("toeic_lastExport");
+ return `<div class="rec"><b>💾 기기 바꿀 때 기록 옮기기</b><p class="help" style="margin:6px 0">① 지금 기기에서 <b>기록 저장</b> → 공유 창에서 <b>"파일에 저장" → iCloud Drive</b><br>② 다른 기기에서 <b>기록 불러오기</b> → 그 파일 고르기 (더 최근 기록이 남아요)</p>
+ <div class="tools"><button class="tb" id="expBtn">💾 기록 저장</button><button class="tb" id="impBtn">📂 기록 불러오기</button></div>
+ <p class="help" style="margin:8px 0 0">마지막 저장: ${le?ds(+le):"아직 없음"}</p>
+ <b style="display:block;margin-top:10px">📈 최근 결과</b>${h.length?`<table>${h.map(r=>`<tr><td>${ds(r.date)}</td><td>${esc(r.title)}</td><td>${r.score}/${r.total}</td><td>${esc(r.time)}</td></tr>`).join("")}</table>`:`<p class="help">아직 채점한 기록이 없어요.</p>`}</div>`}
+function exportData(){const data={app:"toeic30",v:1,saved:Date.now(),items:{}};
+ for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith("toeic_")&&k!=="toeic_lastExport")data.items[k]=localStorage.getItem(k)}
+ const name="토익기록_"+stamp(Date.now())+".json",blob=new Blob([JSON.stringify(data)],{type:"application/json"}),done=()=>{localStorage.setItem("toeic_lastExport",Date.now());render()};
+ let f=null;try{f=new File([blob],name,{type:"application/json"})}catch(e){}
+ if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:name}).then(done).catch(()=>{})}
+ else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();done()}}
+function importText(txt){let d;try{d=JSON.parse(txt)}catch(e){return alert("이 파일은 토익 기록 파일이 아니에요.")}
+ if(!d||d.app!=="toeic30"||typeof d.items!=="object")return alert("이 파일은 토익 기록 파일이 아니에요.");
+ if(!confirm(ds(d.saved||0)+"에 저장한 기록을 합칠까요?\n문제마다 더 최근에 푼 기록이 남아요."))return;
+ let n=0;for(const [k,v] of Object.entries(d.items)){if(typeof k!=="string"||!k.startsWith("toeic_")||typeof v!=="string")continue;
+  if(k==="toeic_last"||k==="toeic_lastExport")continue;
+  let inc;try{inc=JSON.parse(v)}catch(e){continue}
+  if(k==="toeic_history"){if(!Array.isArray(inc))continue;const h=hist(),ids=new Set(h.map(r=>r.id));
+   inc.forEach(r=>{if(r&&r.id&&!ids.has(r.id)){h.push({id:String(r.id),set:String(r.set),title:String(r.title),score:+r.score||0,total:+r.total||0,time:String(r.time),date:+r.date||0});n++}});
+   h.sort((a,b)=>a.date-b.date);localStorage.setItem("toeic_history",JSON.stringify(h));continue}
+  if(!SETS.some(x=>key(x.id)===k)||!inc||typeof inc!=="object")continue;
+  let loc=null;try{loc=JSON.parse(localStorage.getItem(k)||"null")}catch(e){}
+  if((+inc.updated||0)>(loc&&+loc.updated||0)){localStorage.setItem(k,JSON.stringify(inc));n++}}
+ alert(n?"기록을 "+n+"개 합쳤어요 ✅":"이 기기 기록이 이미 더 최신이에요. 바뀐 게 없어요.");load(cur.id)}
 function startTimer(){if(!st.start){st.start=Date.now();save()}}
 function fmt(ms){const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
 function render(){const m=$("#main");let h=`<div class="note">${cur.note}</div><p class="help">보기를 누르면 고르기 · <b>✕</b>를 누르면 지우기(소거법, 다시 누르면 되살리기) · 채점 전까지 몇 번이든 바꿀 수 있어요. 스킬과 오답 설명은 채점한 뒤에 나와요.</p>`;
+ if(showRec)h=recHTML()+h;
  if(st.done){const r=cur.qs.filter((q,i)=>st.ans[i]===q.a).length,g=Object.values(st.guess).filter(Boolean).length;
   const wrongT={};cur.qs.forEach((q,i)=>{if(st.ans[i]!==q.a)wrongT[q.t]=(wrongT[q.t]||0)+1});
   h+=`<div class="sum"><b>결과: ${cur.qs.length}문제 중 ${r}개 맞음</b> · 걸린 시간 ${fmt(st.end-st.start)} · 찍은 문제 ${g}개<br><span style="font-size:14px">틀린 유형: ${Object.entries(wrongT).map(([t,n])=>t+" "+n).join(", ")||"없음 🎉"}</span><div class="tools"><button class="tb" id="copyBtn">📋 결과 복사 (채팅에 붙여넣기)</button></div></div>`}
@@ -102,10 +134,15 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
   navigator.clipboard?.writeText(t).then(()=>b.textContent="✅ 복사됨",()=>prompt("이 글을 복사하세요",t));return}
  else if(b.id==="submitBtn"){if(st.done){localStorage.removeItem(key(cur.id));return load(cur.id)}
   const left=cur.qs.length-Object.keys(st.ans).length;if(left&&!confirm(left+"문제를 안 골랐어요. 그래도 채점할까요?"))return;
-  st.end=Date.now();if(!st.start)st.start=st.end;st.done=true;save();render();scrollTo(0,0);return}
+  st.end=Date.now();if(!st.start)st.start=st.end;st.done=true;save();
+  {const h=hist();h.push({id:cur.id+"_"+st.end,set:cur.id,title:cur.title,score:cur.qs.filter((q,i)=>st.ans[i]===q.a).length,total:cur.qs.length,time:fmt(st.end-st.start),date:st.end});localStorage.setItem("toeic_history",JSON.stringify(h))}render();scrollTo(0,0);return}
+ else if(b.id==="recBtn"){showRec=!showRec;render();scrollTo(0,0);return}
+ else if(b.id==="expBtn"){exportData();return}
+ else if(b.id==="impBtn"){$("#fileIn").click();return}
  else if(b.id==="resetBtn"){if(confirm("이 세트를 처음부터 다시 풀까요?")){localStorage.removeItem(key(cur.id));load(cur.id)}return}
  else return;save();render()});
 setInterval(()=>{$("#timer").textContent="⏱ "+(st.start?fmt((st.end||Date.now())-st.start):"0:00")},500);
 const sel=$("#setSel");sel.innerHTML=SETS.map(s=>`<option value="${s.id}">${s.title}</option>`).join("");
+$("#fileIn").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(importText);e.target.value=""};
 sel.onchange=()=>load(sel.value);const last=localStorage.getItem("toeic_last")||SETS[0].id;sel.value=last;load(last);
 </script></body></html>
