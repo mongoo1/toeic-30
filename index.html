@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><title>토익 매일 30분</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1f;--sub:#6e6e73;--line:#e4e2dc;--pick:#2f5bea;--ok:#1f8a4c;--bad:#c9362b;--warn:#b7791f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;padding-bottom:110px}
+header{position:sticky;top:0;z-index:5;background:rgba(246,245,242,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 16px calc(10px) ;padding-top:max(10px,env(safe-area-inset-top))}
+header h1{font-size:17px;margin:0}header .row{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--sub);font-size:14px;margin-top:2px}
+select{font:inherit;font-size:14px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:#fff;max-width:62vw}
+main{max-width:640px;margin:0 auto;padding:12px}
+.note{font-size:13px;color:var(--sub);background:#fff8e6;border:1px solid #f0e0b0;border-radius:10px;padding:8px 10px;margin-bottom:12px}
+.passage{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:15px;margin:4px 0 12px;white-space:pre-line}
+.q{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.q .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.num{font-weight:700}.tag{font-size:12px;color:var(--sub)}
+.stem{margin:0 0 10px}
+.opt{display:flex;align-items:stretch;gap:6px;margin:6px 0}
+.pick{flex:1;text-align:left;font:inherit;padding:11px 12px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--ink);min-height:46px}
+.pick b{display:inline-block;width:26px}
+.pick.sel{border-color:var(--pick);background:#eef2ff}
+.pick.out{color:#b5b3ad;text-decoration:line-through;background:#f2f1ee}
+.x{width:46px;border-radius:10px;border:1.5px solid var(--line);background:#fff;font-size:16px;color:var(--sub)}
+.x.on{background:#555;color:#fff;border-color:#555}
+.tools{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.tb{font:inherit;font-size:14px;padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:#fff}
+.tb.on{background:var(--warn);color:#fff;border-color:var(--warn)}
+.skill{display:none;margin-top:10px;font-size:14px;background:#eef6ff;border-radius:10px;padding:9px 11px}
+.skill.show{display:block}
+.res{margin-top:10px;font-size:14px;border-radius:10px;padding:9px 11px}
+.res.ok{background:#e9f6ee}.res.bad{background:#fdecea}
+.pick.right{border-color:var(--ok);background:#e9f6ee}.pick.wrong{border-color:var(--bad);background:#fdecea}
+footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom));display:flex;gap:8px;max-width:100%}
+footer button{flex:1;font:inherit;font-weight:600;padding:13px;border-radius:12px;border:0}
+.main{background:var(--pick);color:#fff}.ghost{background:#eceae4;color:var(--ink)}
+.sum{background:#fff;border:2px solid var(--pick);border-radius:14px;padding:14px;margin-bottom:12px}
+.help{font-size:13px;color:var(--sub);margin:0 0 10px}
+</style></head><body>
+<header><h1>토익 매일 30분 <span style="font-weight:400;font-size:13px;color:var(--sub)">· 시험판</span></h1>
+<div class="row"><select id="setSel"></select><span id="timer">⏱ 0:00</span><span id="prog">0/0</span></div></header>
+<main id="main"></main>
+<footer><button class="ghost" id="resetBtn">처음부터</button><button class="main" id="submitBtn">채점하기</button></footer>
+<script>
+const SETS=[
+{id:"p1128",title:"11/28 약점 연습 10문제",note:"⚠️ 모두 AI가 새로 만든 문제예요 (ETS 기출 원문 아님). 토익 형식·유형·함정만 따라 만들었어요.",qs:[
+{t:"by / until",s:"All participants must register ------- November 30 to receive a discount.",o:["by","until","during","among"],a:0,k:"한 번 하면 끝나는 일(등록·제출·끝내기)의 마감은 by, 그때까지 계속되는 일(열려 있기·기다리기)은 until.",e:"register(등록하다)는 한 번 하면 끝 → by. until은 '계속' 함정."},
+{t:"by / until",s:"The store will remain open ------- 9 P.M. on weekdays.",o:["by","until","at","on"],a:1,k:"remain·stay·wait·continue처럼 '계속' 동사 → until.",e:"remain open(계속 열려 있다)은 계속되는 상태 → until."},
+{t:"전치사 vs 접속사",s:"------- the project was delayed, the team still met its sales target.",o:["Despite","In spite of","Although","Due to"],a:2,k:"빈칸 뒤 콤마까지 동사가 있으면(주어+동사) 접속사, 명사만 있으면 전치사.",e:"the project was delayed = 주어+동사 → 접속사 Although. Despite/In spite of/Due to는 전치사라 뒤에 명사만."},
+{t:"전치사 vs 접속사",s:"------- its small size, the new laptop has a powerful battery.",o:["Despite","Even though","While","Because"],a:0,k:"빈칸 뒤 콤마까지 동사가 없으면(명사만) → 전치사.",e:"its small size는 명사뿐 → 전치사 Despite. 나머지 셋은 접속사."},
+{t:"품사",s:"The manager spoke ------- about the new policy at the meeting.",o:["clearly","clear","clearness","clearer"],a:0,k:"빈칸이 동사를 꾸미면 부사 -ly.",e:"spoke(말했다)를 꾸밈 → 부사 clearly."},
+{t:"품사",s:"The company hired a ------- consultant to review its budget.",o:["qualify","qualification","qualified","qualifies"],a:2,k:"a(관사)와 명사 사이 빈칸 = 명사를 꾸미는 형용사 자리 → -ed/-ing/-ful 같은 형태.",e:"a ___ consultant → 형용사 qualified(자격 있는)."},
+{t:"관계대명사",s:"Customers ------- orders arrive late will receive a 10% discount.",o:["who","whose","which","what"],a:1,k:"빈칸 뒤에 바로 동사 → who / 빈칸 뒤에 명사+동사 → whose.",e:"빈칸 뒤 orders(명사)+arrive(동사) → whose(그 고객의 주문). who 쓰려면 뒤에 바로 동사가 와야 해요."},
+{t:"관계대명사",s:"Employees ------- wish to attend the workshop should contact Ms. Kim.",o:["who","whose","whom","which"],a:0,k:"빈칸 뒤에 바로 동사 + 앞이 사람 → who.",e:"빈칸 뒤 바로 wish(동사), 앞은 Employees(사람) → who."},
+{t:"수동태",s:"The new parking rules were ------- to all employees last week.",o:["announce","announcing","announced","announces"],a:2,k:"be동사 + 빈칸 + 뒤에 목적어 없음 → p.p.(-ed, 수동태).",e:"규칙은 스스로 발표 못 하고 '발표되는' 것 → were announced."},
+{t:"수동태",s:"The conference room is being ------- for tomorrow's presentation.",o:["prepare","preparing","preparation","prepared"],a:3,k:"is being + 빈칸 → 거의 항상 p.p.(지금 ~되는 중).",e:"회의실은 '준비되는 중' → is being prepared. preparing은 함정."}
+]},
+{id:"d1",title:"진단 시험 1회 (다시 풀기)",note:"⚠️ 모두 AI가 새로 만든 문제예요 (ETS 기출 원문 아님).",qs:[
+{t:"전치사",s:"The new software will be installed ------- all office computers by Friday.",o:["on","at","of","with"],a:0,k:"컴퓨터·기계에 설치 → on.",e:"install A on B(B에 A를 설치하다)."},
+{t:"by / until",s:"Ms. Park asked that all expense reports be submitted ------- the end of the month.",o:["until","by","since","within"],a:1,k:"한 번 하면 끝나는 일의 마감 → by.",e:"submit은 한 번 하면 끝 → by. until 함정."},
+{t:"품사",s:"The marketing team has been working ------- to finish the campaign before the launch.",o:["diligent","diligence","diligently","more diligent"],a:2,k:"동사를 꾸미면 부사 -ly.",e:"working을 꾸밈 → diligently."},
+{t:"전치사 vs 접속사",s:"------- the heavy rain, the outdoor concert was held as scheduled.",o:["Although","Despite","Because","However"],a:1,k:"빈칸 뒤 명사만 → 전치사.",e:"the heavy rain은 명사뿐 → Despite."},
+{t:"관계대명사",s:"Applicants ------- have more than five years of experience will be considered for the senior position.",o:["who","whose","which","whom"],a:0,k:"빈칸 뒤 바로 동사 → who.",e:"뒤에 바로 have(동사) → who."},
+{t:"수동태",s:"The quarterly report must be reviewed by the finance manager before it is ------- to the board.",o:["submitting","submitted","submit","submits"],a:1,k:"be동사 + 빈칸 + 목적어 없음 → p.p.",e:"보고서는 '제출되는' 것 → is submitted."},
+{t:"품사",s:"Due to ------- demand, the company will extend its store hours during the holiday season.",o:["increase","increasingly","increased","increases"],a:2,k:"명사 바로 앞 빈칸 → 꾸미는 말(-ed/-ing).",e:"demand 앞 → increased(늘어난)."},
+{t:"어휘",s:"The hotel offers a ------- shuttle service to and from the airport for all guests.",o:["complimentary","complementary","compliment","complimenting"],a:0,k:"complimentary = 무료의 (호텔·셔틀·아침식사와 짝).",e:"complementary(보완하는)와 철자 함정."},
+{t:"상관접속사",s:"Neither the manager ------- her assistant was available to answer the client's call.",o:["or","nor","and","but"],a:1,k:"neither는 nor와 짝, either는 or와 짝.",e:"Neither A nor B."},
+{t:"어휘",s:"Mr. Lee will ------- the training session while the director is away.",o:["conduct","inform","arrive","respond"],a:0,k:"conduct + 회의·교육·조사 = 진행하다.",e:"inform은 사람을 목적어로, arrive·respond는 목적어 못 받음."},
+{t:"Part 7 주제",p:"To: All staff / From: Facilities Department / Subject: Parking lot repairs\n\nStarting Monday, March 3, the north parking lot will be closed for repaving. The work is expected to take two weeks. During this period, employees may park in the east lot or at the City Center Garage on Elm Street, where the company will cover the daily fee. To receive reimbursement, please submit your parking receipts to Dana Ortiz in Human Resources by the last day of the month. Visitors should continue to use the spaces in front of the main entrance, which will not be affected.",s:"What is the main purpose of the e-mail?",o:["To announce a temporary closure","To introduce a new parking fee","To hire a construction company","To relocate an office"],a:0,k:"목적 문제는 첫 1~2문장에 답이 있어요.",e:"첫 문장: 북쪽 주차장이 공사로 닫힘."},
+{t:"Part 7 세부",s:"What should employees do to be reimbursed?",o:["E-mail the Facilities Department","Give receipts to a staff member in Human Resources","Register their cars at the garage","Pay at the main entrance"],a:1,k:"질문의 핵심 단어(reimbursed)를 지문에서 찾아 그 문장만 읽기.",e:"To receive reimbursement, submit receipts to Dana Ortiz in HR."},
+{t:"Part 7 사실 확인",s:"What is indicated about visitor parking?",o:["It will move to the east lot.","It will require a fee.","It will remain available as usual.","It will be closed for two weeks."],a:2,k:"Visitors 문장을 찾아 보기와 하나씩 대조.",e:"will not be affected = 평소처럼 사용."},
+{t:"Part 7 추론",s:"When will the north parking lot most likely reopen?",o:["Around March 3","Around March 17","At the end of April","It is not mentioned."],a:1,k:"추론 = 지문 두 정보를 합치기 (날짜+기간).",e:"3월 3일 + 2주 = 3월 17일쯤."}
+]}];
+const L="ABCD";let cur,st,tick;
+const $=s=>document.querySelector(s),key=id=>"toeic_"+id;
+function load(id){cur=SETS.find(x=>x.id===id);localStorage.setItem("toeic_last",id);
+ st=JSON.parse(localStorage.getItem(key(id))||"null")||{ans:{},out:{},guess:{},skill:{},start:null,end:null,done:false};render()}
+function save(){localStorage.setItem(key(cur.id),JSON.stringify(st))}
+function startTimer(){if(!st.start){st.start=Date.now();save()}}
+function fmt(ms){const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+function render(){const m=$("#main");let h=`<div class="note">${cur.note}</div><p class="help">보기를 누르면 고르기 · <b>✕</b>를 누르면 지우기(소거법, 다시 누르면 되살리기) · 채점 전까지 몇 번이든 바꿀 수 있어요. 스킬과 오답 설명은 채점한 뒤에 나와요.</p>`;
+ if(st.done){const r=cur.qs.filter((q,i)=>st.ans[i]===q.a).length,g=Object.values(st.guess).filter(Boolean).length;
+  const wrongT={};cur.qs.forEach((q,i)=>{if(st.ans[i]!==q.a)wrongT[q.t]=(wrongT[q.t]||0)+1});
+  h+=`<div class="sum"><b>결과: ${cur.qs.length}문제 중 ${r}개 맞음</b> · 걸린 시간 ${fmt(st.end-st.start)} · 찍은 문제 ${g}개<br><span style="font-size:14px">틀린 유형: ${Object.entries(wrongT).map(([t,n])=>t+" "+n).join(", ")||"없음 🎉"}</span><div class="tools"><button class="tb" id="copyBtn">📋 결과 복사 (채팅에 붙여넣기)</button></div></div>`}
+ cur.qs.forEach((q,i)=>{if(q.p)h+=`<div class="passage">${q.p}</div>`;
+  h+=`<div class="q"><div class="top"><span class="num">${i+1}.</span><span class="tag">${q.t}</span></div><p class="stem">${q.s}</p>`;
+  q.o.forEach((o,j)=>{const out=st.out[i]&&st.out[i][j];let c="pick"+(st.ans[i]===j?" sel":"")+(out?" out":"");
+   if(st.done){if(j===q.a)c+=" right";else if(st.ans[i]===j)c+=" wrong"}
+   h+=`<div class="opt"><button class="${c}" data-i="${i}" data-j="${j}"><b>(${L[j]})</b>${o}</button><button class="x${out?" on":""}" data-xi="${i}" data-xj="${j}" aria-label="지우기">✕</button></div>`});
+  h+=`<div class="tools"><button class="tb${st.guess[i]?" on":""}" data-g="${i}">${st.guess[i]?"🤔 찍음 표시됨":"🤔 찍었어요"}</button></div>`;
+  if(st.done){const ok=st.ans[i]===q.a,gu=st.guess[i];
+   h+=`<div class="res ${ok&&!gu?"ok":"bad"}">${ok?(gu?"🤔 맞았지만 찍었어요 — 다시 익혀요":"✅ 맞았어요"):"❌ "+(st.ans[i]==null?"안 골랐어요":"고른 답 ("+L[st.ans[i]]+")")} · 정답 (${L[q.a]})<br>`+
+   (ok&&!gu?`💡 <b>스킬:</b> ${q.k}`:`<b>왜 틀리기 쉬운가:</b> ${q.e}<br>💡 <b>다음엔 이렇게:</b> ${q.k}`)+`</div>`}
+  h+=`</div>`});
+ m.innerHTML=h;$("#submitBtn").textContent=st.done?"다시 풀기":"채점하기";upd()}
+function upd(){$("#prog").textContent=Object.keys(st.ans).length+"/"+cur.qs.length}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(d.i!=null&&!st.done){startTimer();const i=+d.i,j=+d.j;st.ans[i]=j;if(st.out[i])st.out[i][j]=false}
+ else if(d.xi!=null&&!st.done){startTimer();const i=+d.xi,j=+d.xj;st.out[i]=st.out[i]||{};st.out[i][j]=!st.out[i][j];if(st.out[i][j]&&st.ans[i]===j)delete st.ans[i]}
+ else if(d.g!=null&&!st.done){st.guess[d.g]=!st.guess[d.g]}
+ else if(b.id==="copyBtn"){const t=cur.title+" | "+cur.qs.map((q,i)=>(i+1)+(st.ans[i]!=null?L[st.ans[i]]:"-")+(st.guess[i]?"?":"")).join(" ")+" | 시간 "+fmt(st.end-st.start);
+  navigator.clipboard?.writeText(t).then(()=>b.textContent="✅ 복사됨",()=>prompt("이 글을 복사하세요",t));return}
+ else if(b.id==="submitBtn"){if(st.done){localStorage.removeItem(key(cur.id));return load(cur.id)}
+  const left=cur.qs.length-Object.keys(st.ans).length;if(left&&!confirm(left+"문제를 안 골랐어요. 그래도 채점할까요?"))return;
+  st.end=Date.now();if(!st.start)st.start=st.end;st.done=true;save();render();scrollTo(0,0);return}
+ else if(b.id==="resetBtn"){if(confirm("이 세트를 처음부터 다시 풀까요?")){localStorage.removeItem(key(cur.id));load(cur.id)}return}
+ else return;save();render()});
+setInterval(()=>{$("#timer").textContent="⏱ "+(st.start?fmt((st.end||Date.now())-st.start):"0:00")},500);
+const sel=$("#setSel");sel.innerHTML=SETS.map(s=>`<option value="${s.id}">${s.title}</option>`).join("");
+sel.onchange=()=>load(sel.value);const last=localStorage.getItem("toeic_last")||SETS[0].id;sel.value=last;load(last);
+</script></body></html>
