@@ -8,7 +8,8 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;padding-bottom:110px}
 header{position:sticky;top:0;z-index:5;background:rgba(246,245,242,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 16px calc(10px) ;padding-top:max(10px,env(safe-area-inset-top))}
 header h1{font-size:17px;margin:0}header .row{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--sub);font-size:14px;margin-top:2px}
-select{font:inherit;font-size:14px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:#fff;max-width:62vw}
+select{font:inherit;font-size:14px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:#fff;max-width:46vw;min-width:0}
+header .row>*{white-space:nowrap;flex-shrink:0}header .row select{flex-shrink:1}
 main{max-width:640px;margin:0 auto;padding:12px}
 .note{font-size:13px;color:var(--sub);background:#fff8e6;border:1px solid #f0e0b0;border-radius:10px;padding:8px 10px;margin-bottom:12px}
 .passage{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:15px;margin:4px 0 12px;white-space:pre-line}
@@ -36,10 +37,11 @@ footer button{flex:1;font:inherit;font-weight:600;padding:13px;border-radius:12p
 .main{background:var(--pick);color:#fff}.ghost{background:#eceae4;color:var(--ink)}
 .sum{background:#fff;border:2px solid var(--pick);border-radius:14px;padding:14px;margin-bottom:12px}
 .rec{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;font-size:14px}.rec table{width:100%;border-collapse:collapse;margin-top:8px}.rec td{padding:4px 2px;border-top:1px solid var(--line)}
+.chunks{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.ch{background:#fff;border:1px solid var(--line);border-radius:8px;padding:3px 7px;text-align:center;font-size:14px}.ch small{display:block;color:var(--sub);font-size:11px}.ch mark{background:#ffe58a;padding:0 2px;border-radius:3px}.memo{margin-top:6px;background:#fff8e6;border-radius:8px;padding:6px 8px}
 .help{font-size:13px;color:var(--sub);margin:0 0 10px}
 </style></head><body>
 <header><h1>토익 매일 30분 <span style="font-weight:400;font-size:13px;color:var(--sub)">· 시험판</span></h1>
-<div class="row"><select id="setSel"></select><span id="timer">⏱ 0:00</span><span id="prog">0/0</span><button class="tb" id="recBtn" style="padding:4px 9px">💾 기록</button></div></header>
+<div class="row"><select id="setSel"></select><span id="timer">⏱ 0:00</span><span id="prog">0/0</span><button class="tb" id="memoBtn" style="padding:4px 9px">📒</button><button class="tb" id="recBtn" style="padding:4px 9px">💾</button></div></header>
 <input type="file" id="fileIn" accept=".json,application/json" style="display:none">
 <main id="main"></main>
 <footer><button class="ghost" id="resetBtn">처음부터</button><button class="main" id="submitBtn">채점하기</button></footer>
@@ -73,24 +75,58 @@ const SETS=[
 {t:"Part 7 사실 확인",s:"What is indicated about visitor parking?",o:["It will move to the east lot.","It will require a fee.","It will remain available as usual.","It will be closed for two weeks."],a:2,k:"Visitors 문장을 찾아 보기와 하나씩 대조.",e:"will not be affected = 평소처럼 사용."},
 {t:"Part 7 추론",s:"When will the north parking lot most likely reopen?",o:["Around March 3","Around March 17","At the end of April","It is not mentioned."],a:1,k:"추론 = 지문 두 정보를 합치기 (날짜+기간).",e:"3월 3일 + 2주 = 3월 17일쯤."}
 ]}];
+const EXTRA={
+p1128:[
+{c:"All participants{주어} / must register{동사} / [by] November 30{마감 시간} / to receive a discount{목적: ~하려고}",tr:"모든 참가자는 할인을 받으려면 11월 30일까지 등록해야 한다.",m:"participant 참가자 · register 등록하다 · receive a discount 할인을 받다 · 공식: 한 번 하면 끝나는 일 + by + 마감"},
+{c:"The store{주어} / will remain open{동사: 계속 상태} / [until] 9 P.M.{시각} / on weekdays{때}",tr:"그 가게는 평일에 밤 9시까지 계속 문을 연다.",m:"remain open 계속 열려 있다 · weekday 평일 · 공식: remain·stay·wait·continue + until"},
+{c:"[Although] the project was delayed,{접속사 + 주어 + 동사} / the team{주어} / still met{동사} / its sales target{목적어}",tr:"프로젝트가 지연되었지만, 팀은 그래도 판매 목표를 달성했다.",m:"be delayed 지연되다 · meet a target 목표를 달성하다 · 공식: Although + 주어+동사 / Despite + 명사"},
+{c:"[Despite] its small size,{전치사 + 명사} / the new laptop{주어} / has{동사} / a powerful battery{목적어}",tr:"작은 크기에도 불구하고, 새 노트북은 강력한 배터리를 갖고 있다.",m:"despite = in spite of ~에도 불구하고 · powerful 강력한 · 공식: 콤마 앞에 동사 없음 → 전치사"},
+{c:"The manager{주어} / spoke{동사} / [clearly]{동사 꾸밈 = 부사} / about the new policy{무엇에 대해} / at the meeting{장소}",tr:"매니저는 회의에서 새 정책에 대해 분명하게 말했다.",m:"policy 정책 · speak clearly 분명하게 말하다 · 공식: 동사 + 부사(-ly)"},
+{c:"The company{주어} / hired{동사} / a [qualified] consultant{a + 형용사 + 명사 = 목적어} / to review its budget{목적: ~하려고}",tr:"그 회사는 예산을 검토하려고 자격 있는 컨설턴트를 고용했다.",m:"hire 고용하다 · qualified 자격 있는 · review a budget 예산을 검토하다 · 공식: a + 형용사 + 명사"},
+{c:"Customers{주어} / [whose] orders arrive late{주어 꾸밈: whose + 명사 + 동사} / will receive{동사} / a 10% discount{목적어}",tr:"주문품이 늦게 도착하는 고객은 10% 할인을 받는다.",m:"order 주문(품) · arrive late 늦게 도착하다 · 공식: whose + 명사 + 동사 / who + 동사"},
+{c:"Employees{주어: 사람} / [who] wish to attend the workshop{주어 꾸밈: who + 동사} / should contact{동사} / Ms. Kim{목적어}",tr:"워크숍에 참석하고 싶은 직원은 김 씨에게 연락해야 한다.",m:"wish to ~하고 싶다 · attend 참석하다 (attend to ✕) · contact 연락하다 (contact to ✕) · 공식: 사람 + who + 동사"},
+{c:"The new parking rules{주어: 스스로 못 함} / were [announced]{be + p.p. = 수동태} / to all employees{누구에게} / last week{때}",tr:"새 주차 규칙이 지난주 모든 직원에게 발표되었다.",m:"announce 발표하다 · parking rule 주차 규칙 · 공식: be + p.p. + (목적어 없음) = ~되다"},
+{c:"The conference room{주어} / is being [prepared]{be being + p.p. = ~되는 중} / for tomorrow's presentation{목적}",tr:"회의실이 내일 발표를 위해 준비되고 있다.",m:"conference room 회의실 · presentation 발표 · 공식: be being + p.p. = 지금 ~되는 중"}],
+d1:[
+{c:"The new software{주어} / will be installed{동사: 수동태} / [on] all office computers{어디에} / by Friday{마감}",tr:"새 소프트웨어는 금요일까지 모든 사무실 컴퓨터에 설치될 것이다.",m:"install A on B B에 A를 설치하다 · by Friday 금요일까지"},
+{c:"Ms. Park{주어} / asked{동사} / that all expense reports{that절 주어} / be submitted{동사원형 be: 요청 동사 뒤} / [by] the end of the month{마감}",tr:"박 씨는 모든 경비 보고서를 월말까지 제출하라고 요청했다.",m:"expense report 경비 보고서 · end of the month 월말 · 공식: ask·request that + 주어 + 동사원형"},
+{c:"The marketing team{주어} / has been working{동사: 계속 ~해 왔다} / [diligently]{동사 꾸밈 = 부사} / to finish the campaign{목적} / before the launch{때}",tr:"마케팅팀은 출시 전에 캠페인을 끝내려고 부지런히 일해 왔다.",m:"diligently 부지런히 · launch 출시 · 공식: has been -ing = 계속 ~해 왔다"},
+{c:"[Despite] the heavy rain,{전치사 + 명사} / the outdoor concert{주어} / was held{동사: 열렸다} / as scheduled{예정대로}",tr:"폭우에도 불구하고 야외 콘서트는 예정대로 열렸다.",m:"be held 열리다(개최되다) · as scheduled 예정대로 · 공식: Despite + 명사"},
+{c:"Applicants{주어: 사람} / [who] have more than five years of experience{주어 꾸밈: who + 동사} / will be considered{동사} / for the senior position{무엇으로}",tr:"5년 넘는 경력이 있는 지원자는 고위직 후보로 고려될 것이다.",m:"applicant 지원자 · experience 경력 · be considered for ~로 고려되다 · senior position 고위직"},
+{c:"The quarterly report{주어} / must be reviewed{동사: 수동태} / by the finance manager{누가} / before it is [submitted]{be + p.p.} / to the board{누구에게}",tr:"분기 보고서는 이사회에 제출되기 전에 재무 담당자의 검토를 받아야 한다.",m:"quarterly 분기의 · the board 이사회 · submit A to B A를 B에 제출하다"},
+{c:"Due to [increased] demand,{전치사 + 형용사 + 명사} / the company{주어} / will extend{동사} / its store hours{목적어} / during the holiday season{때}",tr:"늘어난 수요 때문에 그 회사는 연휴 기간 동안 영업시간을 늘릴 것이다.",m:"due to ~때문에(+명사) · demand 수요 · extend 연장하다 · store hours 영업시간 · 공식: 명사 앞 빈칸 = 형용사(-ed/-ing)"},
+{c:"The hotel{주어} / offers{동사} / a [complimentary] shuttle service{목적어} / to and from the airport{공항 왕복} / for all guests{누구에게}",tr:"그 호텔은 모든 투숙객에게 공항 왕복 무료 셔틀 서비스를 제공한다.",m:"complimentary 무료의(= free) · complementary 보완하는 · to and from ~왕복"},
+{c:"Neither the manager [nor] her assistant{주어: A도 B도 아닌} / was{동사} / available{보어} / to answer the client's call{무엇을 하기에}",tr:"매니저도 그녀의 비서도 고객의 전화를 받을 수 없었다.",m:"available 시간이 되는 · 공식: neither A nor B / either A or B / both A and B / not only A but also B"},
+{c:"Mr. Lee{주어} / will [conduct]{동사} / the training session{목적어} / while the director is away{때: ~하는 동안}",tr:"이사가 자리를 비운 동안 이 씨가 교육을 진행할 것이다.",m:"conduct 진행하다(회의·조사·교육) · training session 교육 · be away 자리를 비우다"},
+{c:"(근거 문장) Starting Monday, March 3,{때} / the north parking lot{주어} / will be closed{동사} / for repaving{이유}",tr:"3월 3일 월요일부터 북쪽 주차장이 재포장 공사로 닫힌다.",m:"repave 재포장하다 · temporary 임시의 · 바꿔 말하기: closed for two weeks → temporary closure"},
+{c:"(근거 문장) To receive reimbursement,{목적} / please submit{동사} / your parking receipts{목적어} / to Dana Ortiz in Human Resources{누구에게}",tr:"환급을 받으려면 주차 영수증을 인사부의 Dana Ortiz에게 제출하세요.",m:"reimbursement 환급 · receipt 영수증 · Human Resources 인사부 · 바꿔 말하기: Dana Ortiz in HR → a staff member in Human Resources"},
+{c:"(근거 문장) Visitors{주어} / should continue to use{동사} / the spaces in front of the main entrance,{목적어} / which will not be affected{앞말 보충}",tr:"방문객은 정문 앞 자리를 계속 쓰면 되고, 그곳은 영향을 받지 않는다.",m:"be affected 영향을 받다 · main entrance 정문 · 바꿔 말하기: not be affected → remain available as usual"},
+{c:"(근거 문장 2개) Starting Monday, March 3 ...{시작일} / The work{주어} / is expected to take{동사} / two weeks{기간}",tr:"3월 3일부터 시작하고, 공사는 2주 걸릴 것으로 예상된다.",m:"be expected to ~할 것으로 예상되다 · 추론 문제: 두 문장을 합쳐요(3/3 + 2주 = 3/17쯤)"}]};
+
+SETS.forEach(S=>(EXTRA[S.id]||[]).forEach((x,i)=>Object.assign(S.qs[i],x)));
 const L="ABCD";let cur,st,tick;
 const $=s=>document.querySelector(s),key=id=>"toeic_"+id;
 function load(id){cur=SETS.find(x=>x.id===id);localStorage.setItem("toeic_last",id);
  st=JSON.parse(localStorage.getItem(key(id))||"null")||{ans:{},out:{},guess:{},skill:{},start:null,end:null,done:false};render()}
 function save(){st.updated=Date.now();localStorage.setItem(key(cur.id),JSON.stringify(st))}
-let showRec=false;
+let showRec=false,showMemo=false;
+function chunksHTML(c){return `<div class="chunks">${c.split(" / ").map(x=>{const mm=x.match(/^(.*)\{(.+)\}$/),t=mm?mm[1]:x,lb=mm?mm[2]:"";return `<span class="ch">${esc(t).replace(/\[(.+?)\]/g,"<mark>$1</mark>")}${lb?`<small>${esc(lb)}</small>`:""}</span>`}).join("")}</div>`}
+function explain(q){return (q.c?`<div style="margin-top:8px">✂️ <b>문장 쪼개기</b>${chunksHTML(q.c)}</div>`:"")+(q.tr?`🇰🇷 <b>해석:</b> ${esc(q.tr)}<br>`:"")+(q.m?`<div class="memo">📌 <b>외울 것:</b> ${esc(q.m)}</div>`:"")}
+const memos=()=>{try{const h=JSON.parse(localStorage.getItem("toeic_memo")||"[]");return Array.isArray(h)?h:[]}catch(e){return[]}};
+function memoHTML(){const ms=memos().sort((a,b)=>b.n-a.n||b.date-a.date);
+ return `<div class="rec"><b>📒 암기장</b> <span class="help">틀리거나 찍은 문제의 '외울 것'이 저절로 모여요. 여러 번 틀린 것이 위에 와요.</span>${ms.length?ms.map(x=>`<div class="memo" style="margin-top:8px">${esc(x.m)}<br><span class="help">${x.n}번 틀림 · <button class="tb" data-memo="${esc(x.k)}" style="padding:2px 8px">✔ 외웠어요</button></span></div>`).join(""):`<p class="help">아직 비어 있어요.</p>`}</div>`}
 const hist=()=>{try{const h=JSON.parse(localStorage.getItem("toeic_history")||"[]");return Array.isArray(h)?h:[]}catch(e){return[]}};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const stamp=d=>{d=new Date(d);const p=n=>String(n).padStart(2,"0");return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"-"+p(d.getHours())+p(d.getMinutes())};
 const ds=d=>{d=new Date(d);return (d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
 function recHTML(){const h=hist().slice(-10).reverse(),le=localStorage.getItem("toeic_lastExport");
- return `<div class="rec"><b>💾 기기 바꿀 때 기록 옮기기</b><p class="help" style="margin:6px 0">① 지금 기기에서 <b>기록 저장</b> → 공유 창에서 <b>"파일에 저장" → iCloud Drive</b><br>② 다른 기기에서 <b>기록 불러오기</b> → 그 파일 고르기 (더 최근 기록이 남아요)</p>
+ return `<div class="rec"><b>💾 기기 바꿀 때 기록 옮기기</b><p class="help" style="margin:6px 0">파일은 <b>토익기록.json 하나</b>만 써요.<br>▶ <b>공부 시작할 때</b>: 📂 불러오기 → iCloud Drive의 <b>토익기록.json</b> 고르기<br>■ <b>공부 끝날 때</b>: 💾 저장 → "파일에 저장" → iCloud Drive → 같은 이름이 있다고 나오면 <b>"대치"</b> 누르기<br>⚠️ 순서가 중요해요: <b>불러오기 먼저, 저장은 나중</b>. 안 그러면 다른 기기 기록이 파일에서 빠져요.</p>
  <div class="tools"><button class="tb" id="expBtn">💾 기록 저장</button><button class="tb" id="impBtn">📂 기록 불러오기</button></div>
  <p class="help" style="margin:8px 0 0">마지막 저장: ${le?ds(+le):"아직 없음"}</p>
  <b style="display:block;margin-top:10px">📈 최근 결과</b>${h.length?`<table>${h.map(r=>`<tr><td>${ds(r.date)}</td><td>${esc(r.title)}</td><td>${r.score}/${r.total}</td><td>${esc(r.time)}</td></tr>`).join("")}</table>`:`<p class="help">아직 채점한 기록이 없어요.</p>`}</div>`}
 function exportData(){const data={app:"toeic30",v:1,saved:Date.now(),items:{}};
  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith("toeic_")&&k!=="toeic_lastExport")data.items[k]=localStorage.getItem(k)}
- const name="토익기록_"+stamp(Date.now())+".json",blob=new Blob([JSON.stringify(data)],{type:"application/json"}),done=()=>{localStorage.setItem("toeic_lastExport",Date.now());render()};
+ const name="토익기록.json",blob=new Blob([JSON.stringify(data)],{type:"application/json"}),done=()=>{localStorage.setItem("toeic_lastExport",Date.now());render()};
  let f=null;try{f=new File([blob],name,{type:"application/json"})}catch(e){}
  if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:name}).then(done).catch(()=>{})}
  else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();done()}}
@@ -103,6 +139,7 @@ function importText(txt){let d;try{d=JSON.parse(txt)}catch(e){return alert("이 
   if(k==="toeic_history"){if(!Array.isArray(inc))continue;const h=hist(),ids=new Set(h.map(r=>r.id));
    inc.forEach(r=>{if(r&&r.id&&!ids.has(r.id)){h.push({id:String(r.id),set:String(r.set),title:String(r.title),score:+r.score||0,total:+r.total||0,time:String(r.time),date:+r.date||0});n++}});
    h.sort((a,b)=>a.date-b.date);localStorage.setItem("toeic_history",JSON.stringify(h));continue}
+  if(k==="toeic_memo"){if(!Array.isArray(inc))continue;const ms=memos();inc.forEach(r=>{if(!r||!r.k)return;const f=ms.find(x=>x.k===String(r.k));if(f){f.n=Math.max(f.n,+r.n||0)}else{ms.push({k:String(r.k),m:String(r.m),n:+r.n||1,date:+r.date||0});n++}});localStorage.setItem("toeic_memo",JSON.stringify(ms));continue}
   if(!SETS.some(x=>key(x.id)===k)||!inc||typeof inc!=="object")continue;
   let loc=null;try{loc=JSON.parse(localStorage.getItem(k)||"null")}catch(e){}
   if((+inc.updated||0)>(loc&&+loc.updated||0)){localStorage.setItem(k,JSON.stringify(inc));n++}}
@@ -111,6 +148,7 @@ function startTimer(){if(!st.start){st.start=Date.now();save()}}
 function fmt(ms){const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
 function render(){const m=$("#main");let h=`<div class="note">${cur.note}</div><p class="help">보기를 누르면 고르기 · <b>✕</b>를 누르면 지우기(소거법, 다시 누르면 되살리기) · 채점 전까지 몇 번이든 바꿀 수 있어요. 스킬과 오답 설명은 채점한 뒤에 나와요.</p>`;
  if(showRec)h=recHTML()+h;
+ if(showMemo)h=memoHTML()+h;
  if(st.done){const r=cur.qs.filter((q,i)=>st.ans[i]===q.a).length,g=Object.values(st.guess).filter(Boolean).length;
   const wrongT={};cur.qs.forEach((q,i)=>{if(st.ans[i]!==q.a)wrongT[q.t]=(wrongT[q.t]||0)+1});
   h+=`<div class="sum"><b>결과: ${cur.qs.length}문제 중 ${r}개 맞음</b> · 걸린 시간 ${fmt(st.end-st.start)} · 찍은 문제 ${g}개<br><span style="font-size:14px">틀린 유형: ${Object.entries(wrongT).map(([t,n])=>t+" "+n).join(", ")||"없음 🎉"}</span><div class="tools"><button class="tb" id="copyBtn">📋 결과 복사 (채팅에 붙여넣기)</button></div></div>`}
@@ -122,7 +160,7 @@ function render(){const m=$("#main");let h=`<div class="note">${cur.note}</div><
   h+=`<div class="tools"><button class="tb${st.guess[i]?" on":""}" data-g="${i}">${st.guess[i]?"🤔 찍음 표시됨":"🤔 찍었어요"}</button></div>`;
   if(st.done){const ok=st.ans[i]===q.a,gu=st.guess[i];
    h+=`<div class="res ${ok&&!gu?"ok":"bad"}">${ok?(gu?"🤔 맞았지만 찍었어요 — 다시 익혀요":"✅ 맞았어요"):"❌ "+(st.ans[i]==null?"안 골랐어요":"고른 답 ("+L[st.ans[i]]+")")} · 정답 (${L[q.a]})<br>`+
-   (ok&&!gu?`💡 <b>스킬:</b> ${q.k}`:`<b>왜 틀리기 쉬운가:</b> ${q.e}<br>💡 <b>다음엔 이렇게:</b> ${q.k}`)+`</div>`}
+   (ok&&!gu?`💡 <b>스킬:</b> ${q.k}`:`<b>왜 틀리기 쉬운가:</b> ${q.e}<br>💡 <b>다음엔 이렇게:</b> ${q.k}`)+explain(q)+`</div>`}
   h+=`</div>`});
  m.innerHTML=h;$("#submitBtn").textContent=st.done?"다시 풀기":"채점하기";upd()}
 function upd(){$("#prog").textContent=Object.keys(st.ans).length+"/"+cur.qs.length}
@@ -135,7 +173,10 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  else if(b.id==="submitBtn"){if(st.done){localStorage.removeItem(key(cur.id));return load(cur.id)}
   const left=cur.qs.length-Object.keys(st.ans).length;if(left&&!confirm(left+"문제를 안 골랐어요. 그래도 채점할까요?"))return;
   st.end=Date.now();if(!st.start)st.start=st.end;st.done=true;save();
-  {const h=hist();h.push({id:cur.id+"_"+st.end,set:cur.id,title:cur.title,score:cur.qs.filter((q,i)=>st.ans[i]===q.a).length,total:cur.qs.length,time:fmt(st.end-st.start),date:st.end});localStorage.setItem("toeic_history",JSON.stringify(h))}render();scrollTo(0,0);return}
+  {const h=hist();h.push({id:cur.id+"_"+st.end,set:cur.id,title:cur.title,score:cur.qs.filter((q,i)=>st.ans[i]===q.a).length,total:cur.qs.length,time:fmt(st.end-st.start),date:st.end});localStorage.setItem("toeic_history",JSON.stringify(h))}
+  {const ms=memos();cur.qs.forEach((q,i)=>{if(q.m&&(st.ans[i]!==q.a||st.guess[i])){const k=cur.id+"_"+i,f=ms.find(x=>x.k===k);if(f){f.n++;f.date=st.end}else ms.push({k,m:q.m,n:1,date:st.end})}});localStorage.setItem("toeic_memo",JSON.stringify(ms))}render();scrollTo(0,0);return}
+ else if(b.id==="memoBtn"){showMemo=!showMemo;render();scrollTo(0,0);return}
+ else if(d.memo!=null){localStorage.setItem("toeic_memo",JSON.stringify(memos().filter(x=>x.k!==d.memo)));render();return}
  else if(b.id==="recBtn"){showRec=!showRec;render();scrollTo(0,0);return}
  else if(b.id==="expBtn"){exportData();return}
  else if(b.id==="impBtn"){$("#fileIn").click();return}
