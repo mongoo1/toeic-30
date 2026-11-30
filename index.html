@@ -8,7 +8,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;padding-bottom:110px}
 header{position:sticky;top:0;z-index:5;background:rgba(246,245,242,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 16px calc(10px) ;padding-top:max(10px,env(safe-area-inset-top))}
 header h1{font-size:17px;margin:0}header .row{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--sub);font-size:14px;margin-top:2px}
-select{font:inherit;font-size:14px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:#fff;max-width:34vw;min-width:0}header .row{gap:5px}header .row .tb{padding:4px 7px!important}
+select{font:inherit;font-size:14px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:#fff;max-width:34vw;min-width:0}header .row{gap:5px}.tools2{margin-top:6px;overflow-x:auto;justify-content:flex-start!important}.tools2 .tb{padding:5px 9px!important;font-size:13px}#wordBtn.on{background:#e0457b;color:#fff;border-color:#e0457b}select{max-width:60vw!important}
 header .row>*{white-space:nowrap;flex-shrink:0}header .row select{flex-shrink:1}
 main{max-width:640px;margin:0 auto;padding:12px}
 .note{font-size:13px;color:var(--sub);background:#fff8e6;border:1px solid #f0e0b0;border-radius:10px;padding:8px 10px;margin-bottom:12px}
@@ -49,17 +49,17 @@ footer button{flex:1;font:inherit;font-weight:600;padding:13px;border-radius:12p
 .today{background:#eef6ff;border:1px solid #cfe2ff;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px}
 .help{font-size:13px;color:var(--sub);margin:0 0 10px}
 </style></head><body>
-<header><h1 style="display:flex;justify-content:space-between;align-items:center">토익 매일 30분 <button class="tb" id="refreshBtn" style="padding:3px 10px;font-size:13px;font-weight:400">🔄 새로고침</button></h1><div id="upd" style="display:none" class="today">✨ 앱이 새로워졌어요! <button class="tb" id="refreshBtn2" style="padding:2px 9px">🔄 지금 반영</button></div>
-<div class="row"><select id="setSel"></select><span id="timer">⏱ 0:00</span><span id="prog">0/0</span><button class="tb" id="wordBtn" style="padding:4px 9px">🔤</button><button class="tb" id="vocBtn" style="padding:4px 9px">📚</button><button class="tb" id="memoBtn" style="padding:4px 9px">📒</button><button class="tb" id="recBtn" style="padding:4px 9px">💾</button></div></header>
-<input type="file" id="fileIn" accept=".json,application/json" style="display:none">
+<header><h1 style="display:flex;justify-content:space-between;align-items:center"><span>토익 매일 30분 <span id="ver" style="font-size:11px;font-weight:400;color:var(--sub)"></span></span><button class="tb" id="refreshBtn" style="padding:3px 10px;font-size:13px;font-weight:400">🔄 새로고침</button></h1><div id="upd" style="display:none" class="today">✨ 앱이 새로워졌어요! <button class="tb" id="refreshBtn2" style="padding:2px 9px">🔄 지금 반영</button></div>
+<div class="row"><select id="setSel"></select><span id="timer">⏱ 0:00</span><span id="prog">0/0</span></div><div class="row tools2"><button class="tb" id="wordBtn">🔤 단어체크</button><button class="tb" id="vocBtn">📚 단어장</button><button class="tb" id="memoBtn">📒 암기장</button><button class="tb" id="recBtn">💾 기록옮기기</button></div></header>
+<input type="file" id="fileIn" style="display:none">
 <div id="viewer"><div id="vbar"><button class="tb" id="inkBtn">✏️ 필기</button><span class="inkt"><button class="tb on" data-tool="pen" data-color="#d62828">🔴 펜</button> <button class="tb" data-tool="pen" data-color="#1d4ed8">🔵 펜</button> <button class="tb" data-tool="hl" data-color="#ffd60a">🖍 형광펜</button> <button class="tb" data-tool="er">🧽 지우개</button> <button class="tb" id="undoBtn">↩︎</button> <button class="tb" id="fingBtn">☝️ 손가락으로도</button></span><button class="tb" id="zoomBtn">🔍 크게</button><button class="tb" id="pdfChange">📄 PDF 바꾸기</button><span id="vmsg" style="color:#fff;font-size:12px;align-self:center"></span></div><div id="pages"></div></div>
-<input type="file" id="keyIn" accept=".json,application/json" style="display:none">
+<input type="file" id="keyIn" style="display:none">
 <input type="file" id="pdfIn" accept="application/pdf,.pdf" style="display:none">
 <main id="main"></main>
 <footer><button class="ghost" id="resetBtn">처음부터</button><button class="main" id="submitBtn">결과 제출</button></footer>
 <script>
 const SETS=[
-{id:"ets_rc",sheet:true,title:"ETS 공식 샘플 RC 답안지 (문제는 PDF)",note:"📄 문제는 ETS 공식 샘플 PDF의 READING TEST에서 보세요. 👉 <b>파일 앱 → iCloud Drive → 토익 → ETS_토익_공식샘플.pdf</b> (링크가 안 열릴 때: <a href=\"https://www.ets.org/pdfs/toeic/toeic-listening-reading-sample-test.pdf\" target=\"_blank\">링크 1</a> · <a href=\"https://www.kr.ets.org/pdfs/toeic/toeic-listening-reading-sample-test.pdf\" target=\"_blank\">링크 2</a>) 이 앱에는 문제 글을 넣지 않아요(저작권). 목표 시간 25분. 다 풀면 📋 결과 복사 → Claude에게 보내면 채점하고 틀린 문제를 우리 방식으로 설명해 줘요.",
+{id:"ets_rc",sheet:true,title:"ETS 공식 샘플 RC 답안지 (문제는 PDF)",note:"📄 문제는 ETS 공식 샘플 PDF의 READING TEST에서 보세요. 👉 <b>파일 앱 → iCloud Drive → 토익 → ETS_토익_공식샘플.pdf</b> (링크가 안 열릴 때: <a href=\"https://www.ets.org/pdfs/toeic/toeic-listening-reading-sample-test.pdf\" target=\"_blank\">링크 1</a> · <a href=\"https://www.kr.ets.org/pdfs/toeic/toeic-listening-reading-sample-test.pdf\" target=\"_blank\">링크 2</a>) 이 앱에는 문제 글을 넣지 않아요(저작권). 목표 시간 25분. 다 풀면 <b>결과 제출</b> → 앱에서 채점하고 해설로 복습해요 (해설 파일 필요).",
 qs:[...[101,102,103,104,105].map(n=>({n,t:"Part 5"})),...[131,132,133,134].map(n=>({n,t:"Part 6",g:n===131?"131–134 이메일":""})),
 ...[[147,"147–148 광고"],[148],[149,"149–151 기사"],[150],[151],[152,"152–153 문자 대화"],[153],[161,"161–164 안내문"],[162],[163],[164],[176,"176–180 광고 + 이메일 (지문 2개)"],[177],[178],[179],[180],[196,"196–200 광고 + 장바구니 + 이메일 (지문 3개)"],[197],[198],[199],[200]].map(([n,g])=>({n,t:"Part 7",g:g||""}))].map(q=>({...q,s:"",o:["","","",""],a:-1}))},
 {id:"p1128",title:"11/28 약점 연습 10문제",note:"⚠️ 모두 AI가 새로 만든 문제예요 (ETS 기출 원문 아님). 토익 형식·유형·함정만 따라 만들었어요.",qs:[
@@ -415,13 +415,14 @@ function startTimer(){if(!st.start){st.start=Date.now();save()}}
 function fmt(ms){const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
 function render(){const m=$("#main");let h=`<div class="note">${cur.note}</div><p class="help">보기를 누르면 고르기 · <b>✕</b>를 누르면 지우기(소거법, 다시 누르면 되살리기) · 채점 전까지 몇 번이든 바꿀 수 있어요. 스킬과 오답 설명은 채점한 뒤에 나와요.</p>`;
  if(cur.sheet&&!pdfDoc)h=`<div class="rec"><b>📄 앱 안에서 문제 보기</b><p class="help" style="margin:6px 0">파일 앱의 <b>iCloud Drive → 토익 → ETS_토익_공식샘플.pdf</b>를 한 번 골라 주세요. PDF는 이 기기 안에서만 열리고 인터넷에 올라가지 않아요.</p><div class="tools"><button class="tb" id="pdfLoad">${pdfLoading?"⏳ 여는 중…":"📄 PDF 불러오기"}</button></div></div>`+h;
- if(cur.sheet&&!cur.keyed)h=`<div class="rec"><b>📂 채점·해설 파일</b><p class="help" style="margin:6px 0">파일 앱의 <b>iCloud Drive → 토익 → ETS샘플_해설.json</b>을 한 번 골라 주세요. 그러면 결과 제출 때 앱에서 바로 채점하고 해설을 보여줘요. (이 파일도 기기 안에만 있어요)</p><div class="tools"><button class="tb" id="keyLoad">📂 해설 파일 불러오기</button></div></div>`+h;
+ if(cur.sheet&&cur.keyed)h=`<div class="today">✅ 해설 파일 들어 있음 — 결과 제출하면 바로 채점·해설이 나와요.</div>`+h;
+ if(cur.sheet&&!cur.keyed&&!st.done)h=`<div class="rec"><b>❌ 해설 파일 없음</b><p class="help" style="margin:6px 0">파일 앱의 <b>iCloud Drive → 토익 → ETS샘플_해설.json</b>을 한 번 골라 주세요. 그러면 결과 제출 때 앱에서 바로 채점하고 해설을 보여줘요. (이 파일도 기기 안에만 있어요)</p><div class="tools"><button class="tb" id="keyLoad">📂 해설 파일 불러오기</button></div></div>`+h;
  $("#viewer").classList.toggle("on",!!(cur.sheet&&pdfDoc));$("#viewer").style.top=$("header").offsetHeight+"px";
  if(showVoc)h=vocHTML()+h;
  else{addCore();const n=dueList().length;h=`<div class="today">📅 <b>오늘 할 일</b> · ① 📚 단어 카드 <b>${n}</b>장 ${n?`<button class="tb" id="goVoc" style="padding:2px 9px">시작</button>`:"✅"} · ② 문제 풀기 → 결과 제출 → 해설로 복습${wordMode?`<br>🔤 <b>단어 체크 중</b>: 모르는 단어를 누르면 분홍색으로 표시되고 단어장에 들어가요.`:""}</div>`+h}
  if(showRec)h=recHTML()+h;
  if(showMemo)h=memoHTML()+h;
- if(st.done&&nokey()){const g=Object.values(st.guess).filter(Boolean).length;h+=`<div class="sum"><b>답 ${Object.keys(st.ans).length}/${cur.qs.length}개 표시</b> · 걸린 시간 ${fmt(st.end-st.start)} · 찍은 문제 ${g}개<br><span style="font-size:14px">채점은 Claude가 해요. 아래 버튼으로 복사해서 채팅에 붙여넣어 주세요.</span><div class="tools"><button class="tb" id="copyBtn">📋 결과 복사 (채팅에 붙여넣기)</button></div></div>`}
+ if(st.done&&nokey()){const g=Object.values(st.guess).filter(Boolean).length;h+=`<div class="sum"><b>답 ${Object.keys(st.ans).length}/${cur.qs.length}개 표시</b> · 걸린 시간 ${fmt(st.end-st.start)} · 찍은 문제 ${g}개<br><span style="font-size:14px">❌ <b>해설 파일이 아직 없어서 채점을 못 했어요.</b> 아래 버튼 → 파일 앱 <b>iCloud Drive → 토익 → ETS샘플_해설.json</b>을 고르면 바로 채점되고 해설이 나와요.</span><div class="tools"><button class="tb main" id="keyLoad" style="background:var(--pick);color:#fff">📂 해설 파일 불러오기</button></div></div>`}
  else if(st.done){const r=cur.qs.filter((q,i)=>st.ans[i]===q.a).length,g=Object.values(st.guess).filter(Boolean).length;
   const wrongT={};cur.qs.forEach((q,i)=>{if(st.ans[i]!==q.a)wrongT[q.t]=(wrongT[q.t]||0)+1});
   h+=`<div class="sum"><b>결과: ${cur.qs.length}문제 중 ${r}개 맞음</b> · 걸린 시간 ${fmt(st.end-st.start)} · 찍은 문제 ${g}개<br><span style="font-size:14px">틀린 유형: ${Object.entries(wrongT).map(([t,n])=>t+" "+n).join(", ")||"없음 🎉"}</span><div class="tools"><button class="tb" id="copyBtn">📋 결과 복사 (채팅에 붙여넣기)</button></div></div>`}
@@ -488,5 +489,5 @@ $("#pdfIn").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)retur
 sel.addEventListener("change",()=>{if(cur.sheet&&!pdfDoc&&!pdfLoading)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{})});
 $("#fileIn").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(importText);e.target.value=""};
 sel.onchange=()=>load(sel.value);const last=localStorage.getItem("toeic_last")||SETS[0].id;sel.value=last;load(last);
-const APPV="2026-11-30c";fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!==APPV)$("#upd").style.display="block"}).catch(()=>{});if(cur.sheet)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{});
+const APPV="2026-11-30d";$("#ver").textContent="v11-30d";fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!==APPV)$("#upd").style.display="block"}).catch(()=>{});if(cur.sheet)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{});
 </script></body></html>
