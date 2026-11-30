@@ -433,7 +433,7 @@ function render(){const m=$("#main");let h=`<div class="note">${cur.note}</div><
  if(st.done&&nokey()){const g=Object.values(st.guess).filter(Boolean).length;h+=`<div class="sum"><b>답 ${Object.keys(st.ans).length}/${cur.qs.length}개 표시</b> · 걸린 시간 ${fmt(st.end-st.start)} · 찍은 문제 ${g}개<br><span style="font-size:14px">❌ <b>해설 파일이 아직 없어서 채점을 못 했어요.</b> 아래 버튼 → 파일 앱 <b>iCloud Drive → 토익 → ETS샘플_해설.json</b>을 고르면 바로 채점되고 해설이 나와요.</span><div class="tools"><button class="tb main" id="keyLoad" style="background:var(--pick);color:#fff">📂 해설 파일 불러오기</button></div></div>`}
  else if(st.done){const r=cur.qs.filter((q,i)=>st.ans[i]===q.a).length,g=Object.values(st.guess).filter(Boolean).length;
   const wrongT={};cur.qs.forEach((q,i)=>{if(st.ans[i]!==q.a)wrongT[q.t]=(wrongT[q.t]||0)+1});
-  h+=`<div class="sum"><b>결과: ${cur.qs.length}문제 중 ${r}개 맞음</b> · 걸린 시간 ${fmt(st.end-st.start)} · 찍은 문제 ${g}개<br><span style="font-size:14px">틀린 유형: ${Object.entries(wrongT).map(([t,n])=>t+" "+n).join(", ")||"없음 🎉"}</span><div class="tools"><button class="tb" id="copyBtn">📋 결과 복사 (채팅에 붙여넣기)</button></div></div>`}
+  h+=`<div class="sum"><b>결과: ${cur.qs.length}문제 중 ${r}개 맞음</b> · 걸린 시간 ${fmt(st.end-st.start)} · 찍은 문제 ${g}개<br><span style="font-size:14px">틀린 유형: ${Object.entries(wrongT).map(([t,n])=>t+" "+n).join(", ")||"없음 🎉"}</span><p class="help" style="margin:6px 0 0">👇 아래로 내려가며 문제마다 <b>정답·해설</b>을 보고 복습하세요. 틀린 문제는 빨간색, 정답은 초록색이에요.</p></div>`}
  cur.qs.forEach((q,i)=>{if(q.p)h+=`<div class="passage" data-q="${i}">${wz(q.p)}</div>`;
   if(cur.sheet&&q.g)h+=`<p style="margin:14px 2px 4px;font-weight:700">📄 ${q.g} ${pdfDoc&&groupPage[q.n]?`<button class="tb" data-goto="${groupPage[q.n]}" style="padding:3px 9px">지문 보기</button>`:""}</p>`;
   h+=`<div class="q"><div class="top"><span class="num">${cur.sheet?q.n:i+1}.</span><span class="tag">${cur.sheet&&pdfDoc&&pageOf[q.n]?`<button class="tb" data-goto="${pageOf[q.n]}" style="padding:3px 9px">📄 문제 보기</button> `:""}${st.done||cur.sheet?q.t:""}</span></div>${cur.sheet?"":`<p class="stem" data-q="${i}">${wz(q.s)}</p>`}`;
@@ -460,13 +460,12 @@ document.addEventListener("click",e=>{
  if(d.i!=null&&!st.done){startTimer();const i=+d.i,j=+d.j;st.ans[i]=j;if(st.out[i])st.out[i][j]=false}
  else if(d.xi!=null&&!st.done){startTimer();const i=+d.xi,j=+d.xj;st.out[i]=st.out[i]||{};st.out[i][j]=!st.out[i][j];if(st.out[i][j]&&st.ans[i]===j)delete st.ans[i]}
  else if(d.g!=null&&!st.done){st.guess[d.g]=!st.guess[d.g]}
- else if(b.id==="copyBtn"){const t=cur.title+" | "+cur.qs.map((q,i)=>(cur.sheet?q.n:i+1)+(st.ans[i]!=null?L[st.ans[i]]:"-")+(st.guess[i]?"?":"")).join(" ")+" | 시간 "+fmt(st.end-st.start);
-  navigator.clipboard?.writeText(t).then(()=>b.textContent="✅ 복사됨",()=>prompt("이 글을 복사하세요",t));return}
+
  else if(b.id==="submitBtn"){if(st.done){if(cur.sheet&&confirm("필기도 지울까요?")){ink={};saveInk();document.querySelectorAll("canvas.ink").forEach(k=>drawInk(+k.dataset.p))}localStorage.removeItem(key(cur.id));return load(cur.id)}
   const left=cur.qs.length-Object.keys(st.ans).length;if(left&&!confirm(left+"문제를 안 골랐어요. 그래도 채점할까요?"))return;
   st.end=Date.now();if(!st.start)st.start=st.end;st.done=true;save();
   {const h=hist();h.push({id:cur.id+"_"+st.end,n:h.filter(r=>r.set===cur.id).length+1,set:cur.id,title:cur.title,score:nokey()?"채점 전":cur.qs.filter((q,i)=>st.ans[i]===q.a).length,total:cur.qs.length,time:fmt(st.end-st.start),date:st.end});localStorage.setItem("toeic_history",JSON.stringify(h))}
-  {const ms=memos();cur.qs.forEach((q,i)=>{if(q.m&&(st.ans[i]!==q.a||st.guess[i])){const k=cur.id+"_"+i,f=ms.find(x=>x.k===k);if(f){f.n++;f.date=st.end}else ms.push({k,m:q.m,n:1,date:st.end})}});localStorage.setItem("toeic_memo",JSON.stringify(ms))}render();scrollTo(0,0);return}
+  {const ms=memos();cur.qs.forEach((q,i)=>{if(q.m&&(st.ans[i]!==q.a||st.guess[i])){const k=cur.id+"_"+i,f=ms.find(x=>x.k===k);if(f){f.n++;f.date=st.end}else ms.push({k,m:q.m,n:1,date:st.end})}});localStorage.setItem("toeic_memo",JSON.stringify(ms))}render();const sm=document.querySelector(".sum");if(sm)scrollTo(0,sm.getBoundingClientRect().top+scrollY-$("header").offsetHeight-8);else scrollTo(0,0);return}
  else if(b.id==="refreshBtn"||b.id==="refreshBtn2"){location.replace(location.pathname+"?v="+Date.now());return}
  else if(b.id==="wordBtn"){wordMode=!wordMode;b.classList.toggle("on",wordMode);render();return}
  else if(b.id==="vocBtn"||b.id==="goVoc"){showVoc=!showVoc||b.id==="goVoc";vflip=false;render();scrollTo(0,0);return}
@@ -499,5 +498,5 @@ $("#pdfIn").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)retur
 sel.addEventListener("change",()=>{if(cur.sheet&&!pdfDoc&&!pdfLoading)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{})});
 $("#fileIn").onchange=async e=>{const fs=[...e.target.files];e.target.value="";for(const f of fs)importText(await f.text())};
 sel.onchange=()=>load(sel.value);const last=localStorage.getItem("toeic_last")||SETS[0].id;sel.value=last;load(last);
-const APPV="2026-12-01c";$("#ver").textContent="v12-01c";fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!==APPV)$("#upd").style.display="block"}).catch(()=>{});if(cur.sheet)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{});
+const APPV="2026-12-01d";$("#ver").textContent="v12-01d";fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!==APPV)$("#upd").style.display="block"}).catch(()=>{});if(cur.sheet)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{});
 </script></body></html>
