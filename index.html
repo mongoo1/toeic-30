@@ -8,7 +8,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;padding-bottom:110px}
 header{position:sticky;top:0;z-index:5;background:rgba(246,245,242,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px 16px calc(10px) ;padding-top:max(10px,env(safe-area-inset-top))}
 header h1{font-size:17px;margin:0}header .row{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--sub);font-size:14px;margin-top:2px}
-select{font:inherit;font-size:14px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:#fff;max-width:46vw;min-width:0}
+select{font:inherit;font-size:14px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:#fff;max-width:34vw;min-width:0}header .row{gap:5px}header .row .tb{padding:4px 7px!important}
 header .row>*{white-space:nowrap;flex-shrink:0}header .row select{flex-shrink:1}
 main{max-width:640px;margin:0 auto;padding:12px}
 .note{font-size:13px;color:var(--sub);background:#fff8e6;border:1px solid #f0e0b0;border-radius:10px;padding:8px 10px;margin-bottom:12px}
@@ -44,15 +44,18 @@ footer button{flex:1;font:inherit;font-weight:600;padding:13px;border-radius:12p
 #vbar{position:sticky;top:0;left:0;z-index:2;display:flex;gap:6px;padding:6px;background:rgba(40,40,44,.9);overflow-x:auto;white-space:nowrap}#vbar .tb.on{background:#2f5bea;color:#fff;border-color:#2f5bea}
 .pw{position:relative;margin:0 auto 6px;width:100%}#viewer.zoom .pw{width:185%}.pw canvas{margin:0!important;width:100%!important}.pw canvas.ink{position:absolute;left:0;top:0;height:100%;background:transparent!important;touch-action:pan-x pan-y pinch-zoom}#viewer.fing .pw canvas.ink{touch-action:none}
 .inkt{display:none}#viewer.inking .inkt{display:inline-block}#vbar .tb{padding:4px 10px;font-size:13px}
+.w{border-radius:3px}.wmode .w{cursor:pointer;border-bottom:1px dotted #aaa}.w.mk{background:#ffd6e0;border-bottom:2px solid #e0457b}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px 16px;text-align:center;margin-bottom:12px}.card .big{font-size:30px;font-weight:700;margin:6px 0}
+.today{background:#eef6ff;border:1px solid #cfe2ff;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px}
 .help{font-size:13px;color:var(--sub);margin:0 0 10px}
 </style></head><body>
-<header><h1>토익 매일 30분 <span style="font-weight:400;font-size:13px;color:var(--sub)">· 시험판</span></h1>
-<div class="row"><select id="setSel"></select><span id="timer">⏱ 0:00</span><span id="prog">0/0</span><button class="tb" id="memoBtn" style="padding:4px 9px">📒</button><button class="tb" id="recBtn" style="padding:4px 9px">💾</button></div></header>
+<header><h1 style="display:flex;justify-content:space-between;align-items:center">토익 매일 30분 <button class="tb" id="refreshBtn" style="padding:3px 10px;font-size:13px;font-weight:400">🔄 새로고침</button></h1><div id="upd" style="display:none" class="today">✨ 앱이 새로워졌어요! <button class="tb" id="refreshBtn2" style="padding:2px 9px">🔄 지금 반영</button></div>
+<div class="row"><select id="setSel"></select><span id="timer">⏱ 0:00</span><span id="prog">0/0</span><button class="tb" id="wordBtn" style="padding:4px 9px">🔤</button><button class="tb" id="vocBtn" style="padding:4px 9px">📚</button><button class="tb" id="memoBtn" style="padding:4px 9px">📒</button><button class="tb" id="recBtn" style="padding:4px 9px">💾</button></div></header>
 <input type="file" id="fileIn" accept=".json,application/json" style="display:none">
 <div id="viewer"><div id="vbar"><button class="tb" id="inkBtn">✏️ 필기</button><span class="inkt"><button class="tb on" data-tool="pen" data-color="#d62828">🔴 펜</button> <button class="tb" data-tool="pen" data-color="#1d4ed8">🔵 펜</button> <button class="tb" data-tool="hl" data-color="#ffd60a">🖍 형광펜</button> <button class="tb" data-tool="er">🧽 지우개</button> <button class="tb" id="undoBtn">↩︎</button> <button class="tb" id="fingBtn">☝️ 손가락으로도</button></span><button class="tb" id="zoomBtn">🔍 크게</button><button class="tb" id="pdfChange">📄 PDF 바꾸기</button><span id="vmsg" style="color:#fff;font-size:12px;align-self:center"></span></div><div id="pages"></div></div>
 <input type="file" id="pdfIn" accept="application/pdf,.pdf" style="display:none">
 <main id="main"></main>
-<footer><button class="ghost" id="resetBtn">처음부터</button><button class="main" id="submitBtn">채점하기</button></footer>
+<footer><button class="ghost" id="resetBtn">처음부터</button><button class="main" id="submitBtn">결과 제출</button></footer>
 <script>
 const SETS=[
 {id:"ets_rc",sheet:true,title:"ETS 공식 샘플 RC 답안지 (문제는 PDF)",note:"📄 문제는 ETS 공식 샘플 PDF의 READING TEST에서 보세요. 👉 <b>파일 앱 → iCloud Drive → 토익 → ETS_토익_공식샘플.pdf</b> (링크가 안 열릴 때: <a href=\"https://www.ets.org/pdfs/toeic/toeic-listening-reading-sample-test.pdf\" target=\"_blank\">링크 1</a> · <a href=\"https://www.kr.ets.org/pdfs/toeic/toeic-listening-reading-sample-test.pdf\" target=\"_blank\">링크 2</a>) 이 앱에는 문제 글을 넣지 않아요(저작권). 목표 시간 25분. 다 풀면 📋 결과 복사 → Claude에게 보내면 채점하고 틀린 문제를 우리 방식으로 설명해 줘요.",
@@ -115,11 +118,222 @@ d1:[
 {c:"(근거 문장 2개) Starting Monday, March 3 ...{시작일} / The work{주어} / is expected to take{동사} / two weeks{기간}",tr:"3월 3일부터 시작하고, 공사는 2주 걸릴 것으로 예상된다.",m:"be expected to ~할 것으로 예상되다 · 추론 문제: 두 문장을 합쳐요(3/3 + 2주 = 3/17쯤)"}]};
 
 SETS.forEach(S=>(EXTRA[S.id]||[]).forEach((x,i)=>Object.assign(S.qs[i],x)));
+const VOCAB=[
+["complicated","형","복잡한","The new form is too complicated for most customers.","새 양식은 대부분의 고객에게 너무 복잡하다."],
+["enhance","동","높이다, 향상시키다","The training will enhance your communication skills.","그 교육은 의사소통 능력을 향상시킬 것이다."],
+["synthetic","형","합성의, 인조의","This jacket contains no synthetic materials.","이 재킷에는 합성 소재가 들어 있지 않다."],
+["regularly","부","정기적으로, 꾸준히","Employees should regularly update their passwords.","직원들은 비밀번호를 정기적으로 바꿔야 한다."],
+["recognize","동","(공로를) 인정하다, 알아보다","Ms. Lim was recognized for her excellent service.","임 씨는 뛰어난 서비스로 인정받았다."],
+["interested","형","관심 있는 (사람이 느낌)","Interested applicants should e-mail Mr. Cho.","관심 있는 지원자는 조 씨에게 이메일을 보내야 한다."],
+["develop","동","개발하다, (능력·이해를) 쌓다","New staff quickly develop an understanding of our products.","신입 직원은 우리 제품에 대한 이해를 빨리 쌓는다."],
+["available","형","이용할 수 있는, 시간이 되는","The meeting room is available after 3 P.M.","회의실은 오후 3시 이후에 이용할 수 있다."],
+["require","동","요구하다, 필요로 하다","All visitors are required to sign in.","모든 방문객은 서명하고 들어가야 한다."],
+["requirement","명","요구 사항, 자격 조건","Please review the job requirements carefully.","직무 자격 요건을 꼼꼼히 확인하세요."],
+["approve","동","승인하다","The budget was approved by the director.","예산이 이사에게 승인되었다."],
+["in advance","구","미리","Please register in advance.","미리 등록해 주세요."],
+["submit","동","제출하다","Submit your report by Friday.","금요일까지 보고서를 제출하세요."],
+["reimbursement","명","(비용) 환급, 상환","Keep your receipts for reimbursement.","환급을 위해 영수증을 보관하세요."],
+["receipt","명","영수증, 수령","Please attach the original receipt.","영수증 원본을 첨부해 주세요."],
+["expense","명","비용, 경비","Travel expenses will be covered by the company.","출장 경비는 회사가 부담한다."],
+["complimentary","형","무료의","Guests receive a complimentary breakfast.","투숙객은 무료 아침 식사를 받는다."],
+["at no charge","구","무료로","Delivery is provided at no charge.","배송은 무료로 제공된다."],
+["conduct","동","(회의·조사 등을) 실시하다, 진행하다","We will conduct a customer survey next month.","다음 달에 고객 설문 조사를 실시할 것이다."],
+["quarterly","형","분기의, 분기별","The quarterly sales report is due today.","분기 판매 보고서는 오늘 마감이다."],
+["applicant","명","지원자","Applicants must have two years of experience.","지원자는 2년의 경력이 있어야 한다."],
+["candidate","명","후보자","Three candidates were invited for interviews.","후보자 세 명이 면접에 초대되었다."],
+["qualified","형","자격을 갖춘","We are looking for a qualified accountant.","우리는 자격을 갖춘 회계사를 찾고 있다."],
+["experience","명","경험, 경력","She has experience in sales.","그녀는 영업 경력이 있다."],
+["position","명","직책, 자리","The position requires frequent travel.","그 직책은 잦은 출장이 필요하다."],
+["hire","동","고용하다","The company plans to hire ten new workers.","회사는 신입 직원 10명을 고용할 계획이다."],
+["promote","동","승진시키다, 홍보하다","Mr. Diaz was promoted to manager.","디아즈 씨는 매니저로 승진했다."],
+["attend","동","참석하다 (+행사)","All staff must attend the safety training.","모든 직원은 안전 교육에 참석해야 한다."],
+["participant","명","참가자","Each participant will receive a certificate.","각 참가자는 수료증을 받는다."],
+["register","동","등록하다","Register online to reserve a seat.","자리를 예약하려면 온라인으로 등록하세요."],
+["registration","명","등록","Registration closes on May 1.","등록은 5월 1일에 마감된다."],
+["deadline","명","마감일","The deadline has been extended to Monday.","마감일이 월요일로 연장되었다."],
+["extend","동","연장하다, 늘리다","The store will extend its hours in December.","그 가게는 12월에 영업시간을 늘린다."],
+["postpone","동","연기하다","The meeting was postponed until Thursday.","회의가 목요일로 연기되었다."],
+["cancel","동","취소하다","The flight was canceled due to bad weather.","악천후로 항공편이 취소되었다."],
+["schedule","명/동","일정; 일정을 잡다","The interview is scheduled for 10 A.M.","면접은 오전 10시로 잡혀 있다."],
+["as scheduled","구","예정대로","The event will take place as scheduled.","행사는 예정대로 열린다."],
+["reservation","명","예약","I'd like to make a reservation for two.","두 명 예약하고 싶어요."],
+["confirm","동","확인하다, 확정하다","Please confirm your attendance by e-mail.","참석 여부를 이메일로 확정해 주세요."],
+["inquiry","명","문의","Thank you for your inquiry about our services.","저희 서비스에 대해 문의해 주셔서 감사합니다."],
+["respond","동","응답하다 (+to)","Please respond to this e-mail by Friday.","금요일까지 이 이메일에 답해 주세요."],
+["inform","동","알리다 (inform 사람 of 일)","We will inform you of any changes.","변경 사항이 있으면 알려 드리겠습니다."],
+["notify","동","통지하다","Customers will be notified by text message.","고객들은 문자로 통지받는다."],
+["announce","동","발표하다","The CEO announced a new strategy.","CEO가 새 전략을 발표했다."],
+["policy","명","정책, 방침","Our return policy allows refunds within 30 days.","저희 반품 정책은 30일 이내 환불을 허용한다."],
+["refund","명/동","환불; 환불하다","You can request a full refund.","전액 환불을 요청할 수 있다."],
+["exchange","명/동","교환; 교환하다","Items may be exchanged within two weeks.","물건은 2주 이내에 교환할 수 있다."],
+["purchase","명/동","구매; 구매하다","Thank you for your recent purchase.","최근 구매에 감사드립니다."],
+["order","명/동","주문(품); 주문하다","Your order will arrive in three days.","주문하신 물건은 3일 후에 도착한다."],
+["shipment","명","배송(품)","The shipment was delayed at customs.","배송품이 세관에서 지연되었다."],
+["deliver","동","배달하다","The package was delivered this morning.","소포가 오늘 아침 배달되었다."],
+["delay","명/동","지연; 지연시키다","We apologize for the delay.","지연에 대해 사과드립니다."],
+["customer","명","고객","Customer satisfaction is our top priority.","고객 만족이 우리의 최우선이다."],
+["client","명","(서비스) 고객, 의뢰인","She is meeting a client this afternoon.","그녀는 오늘 오후 고객을 만난다."],
+["satisfaction","명","만족","The survey measures customer satisfaction.","그 설문은 고객 만족도를 측정한다."],
+["survey","명","설문 조사","Please complete the short survey.","짧은 설문 조사를 작성해 주세요."],
+["feedback","명","의견, 피드백","We welcome your feedback.","의견을 환영합니다."],
+["review","명/동","검토, 후기; 검토하다","The manager will review the proposal.","매니저가 제안서를 검토할 것이다."],
+["proposal","명","제안(서)","The proposal was accepted by the board.","그 제안은 이사회에서 승인되었다."],
+["the board","명","이사회","The board will meet next week.","이사회가 다음 주에 모인다."],
+["budget","명","예산","The project is under budget.","그 프로젝트는 예산 안에서 진행 중이다."],
+["revenue","명","수익, 매출","Revenue increased by 10 percent.","매출이 10퍼센트 늘었다."],
+["profit","명","이익","The company made a large profit last year.","회사는 작년에 큰 이익을 냈다."],
+["increase","명/동","증가; 증가하다","There was an increase in demand.","수요가 증가했다."],
+["demand","명","수요, 요구","Demand for electric cars is rising.","전기차 수요가 늘고 있다."],
+["decline","명/동","감소; 감소하다, 거절하다","Sales declined in the second quarter.","2분기에 판매가 감소했다."],
+["significant","형","상당한, 중요한","There was a significant drop in costs.","비용이 상당히 줄었다."],
+["significantly","부","상당히","Prices rose significantly this year.","올해 가격이 상당히 올랐다."],
+["estimate","명/동","견적, 추정; 추정하다","Please send us a cost estimate.","비용 견적을 보내 주세요."],
+["invoice","명","청구서, 송장","The invoice is attached to this e-mail.","청구서는 이 이메일에 첨부되어 있다."],
+["payment","명","지불, 결제","Payment is due within 30 days.","결제는 30일 이내에 해야 한다."],
+["due","형","~하기로 되어 있는, 마감인","The report is due on Friday.","보고서는 금요일이 마감이다."],
+["due to","구","~때문에 (+명사)","The game was canceled due to rain.","비 때문에 경기가 취소되었다."],
+["despite","전","~에도 불구하고 (+명사)","Despite the cost, the plan was approved.","비용에도 불구하고 계획은 승인되었다."],
+["although","접","비록 ~이지만 (+주어+동사)","Although it was late, she kept working.","늦었지만 그녀는 계속 일했다."],
+["however","부","그러나 (문장 연결)","Sales rose. However, profits fell.","매출은 늘었다. 그러나 이익은 줄었다."],
+["therefore","부","그러므로","The road is closed; therefore, use Exit 4.","도로가 막혔다. 그러므로 4번 출구를 이용하라."],
+["in addition","구","게다가","In addition, we offer free parking.","게다가 무료 주차를 제공한다."],
+["at the same time","구","동시에, 또한","At the same time, costs must be reduced.","동시에 비용도 줄여야 한다."],
+["after all","구","어쨌든, 결국","After all, the customer is always first.","결국 고객이 항상 먼저다."],
+["even so","구","그렇다 하더라도","It was expensive. Even so, we bought it.","비쌌다. 그래도 우리는 샀다."],
+["since","접/전","~이후로; ~때문에","He has worked here since 2020.","그는 2020년부터 여기서 일해 왔다."],
+["until","전/접","~까지 (계속)","The office is open until 6 P.M.","사무실은 오후 6시까지 연다."],
+["by","전","~까지 (마감)","Return the form by Monday.","월요일까지 양식을 돌려주세요."],
+["within","전","~이내에","Reply within 24 hours.","24시간 이내에 답하세요."],
+["facility","명","시설","The facility will be closed for repairs.","그 시설은 수리로 문을 닫는다."],
+["renovation","명","보수, 개조","The lobby is under renovation.","로비는 보수 공사 중이다."],
+["equipment","명","장비 (셀 수 없음)","All equipment must be returned.","모든 장비는 반납해야 한다."],
+["install","동","설치하다","A new printer was installed on each floor.","층마다 새 프린터가 설치되었다."],
+["maintenance","명","유지 보수","The elevator is closed for maintenance.","엘리베이터는 정비 중이라 운행하지 않는다."],
+["repair","명/동","수리; 수리하다","The repairs will take two days.","수리는 이틀 걸린다."],
+["replace","동","교체하다","We need to replace the old computers.","오래된 컴퓨터를 교체해야 한다."],
+["temporary","형","임시의","The closure is temporary.","폐쇄는 임시적이다."],
+["permanent","형","영구적인, 정규직의","She got a permanent position.","그녀는 정규직 자리를 얻었다."],
+["entrance","명","입구","Please use the main entrance.","정문을 이용해 주세요."],
+["affect","동","영향을 주다","The changes will not affect your salary.","변경 사항은 급여에 영향을 주지 않는다."],
+["effective","형","효과적인; (날짜부터) 시행되는","The new rule is effective from June 1.","새 규칙은 6월 1일부터 시행된다."],
+["efficient","형","효율적인","The new system is more efficient.","새 시스템이 더 효율적이다."],
+["productivity","명","생산성","Breaks can improve productivity.","휴식은 생산성을 높일 수 있다."],
+["improve","동","개선하다","We want to improve our service.","우리는 서비스를 개선하고 싶다."],
+["expand","동","확장하다","The firm plans to expand into Asia.","그 회사는 아시아로 확장할 계획이다."],
+["launch","명/동","출시; 출시하다","The product launch is next month.","제품 출시는 다음 달이다."],
+["merger","명","합병","The merger was announced yesterday.","합병이 어제 발표되었다."],
+["contract","명","계약(서)","Please sign the contract.","계약서에 서명해 주세요."],
+["agreement","명","합의, 계약","Both sides reached an agreement.","양측이 합의에 도달했다."],
+["negotiate","동","협상하다","They negotiated a lower price.","그들은 더 낮은 가격을 협상했다."],
+["supplier","명","공급업체","We changed our paper supplier.","우리는 종이 공급업체를 바꿨다."],
+["inventory","명","재고","Inventory is checked every Friday.","재고는 매주 금요일에 확인한다."],
+["out of stock","구","재고가 없는","The item is currently out of stock.","그 상품은 현재 재고가 없다."],
+["warranty","명","품질 보증(서)","The laptop comes with a two-year warranty.","노트북에는 2년 보증이 딸려 있다."],
+["manufacturer","명","제조업체","Contact the manufacturer for repairs.","수리는 제조업체에 문의하세요."],
+["material","명","재료, 자료","Training materials will be provided.","교육 자료가 제공된다."],
+["document","명/동","문서; 기록하다","Please sign the attached document.","첨부 문서에 서명해 주세요."],
+["attach","동","첨부하다","I have attached the file.","파일을 첨부했습니다."],
+["forward","동","전달하다","Please forward this e-mail to your team.","이 이메일을 팀에 전달해 주세요."],
+["colleague","명","동료","I'll ask a colleague to help you.","동료에게 도와드리라고 할게요."],
+["supervisor","명","상사, 감독관","Report any problems to your supervisor.","문제가 있으면 상사에게 보고하세요."],
+["department","명","부서","She works in the accounting department.","그녀는 회계 부서에서 일한다."],
+["Human Resources","명","인사부","Contact Human Resources about vacation days.","휴가 일수는 인사부에 문의하세요."],
+["headquarters","명","본사","Our headquarters is in Seoul.","본사는 서울에 있다."],
+["branch","명","지점","The bank opened a new branch downtown.","은행이 시내에 새 지점을 열었다."],
+["relocate","동","이전하다","The office will relocate to Busan.","사무실이 부산으로 이전한다."],
+["commute","명/동","통근; 통근하다","My commute takes an hour.","나는 통근에 한 시간이 걸린다."],
+["accommodate","동","수용하다, 맞춰 주다","The hall can accommodate 300 people.","그 홀은 300명을 수용할 수 있다."],
+["accommodation","명","숙소","Accommodation is included in the price.","숙소는 가격에 포함되어 있다."],
+["itinerary","명","여행 일정표","Your itinerary has been sent by e-mail.","여행 일정표를 이메일로 보냈습니다."],
+["destination","명","목적지","Our final destination is Tokyo.","최종 목적지는 도쿄다."],
+["customs","명","세관","Passengers must pass through customs.","승객은 세관을 통과해야 한다."],
+["luggage","명","짐 (셀 수 없음)","Please keep your luggage with you.","짐을 몸에 지니고 계세요."],
+["fare","명","(교통) 요금","Bus fares will rise next month.","버스 요금이 다음 달 오른다."],
+["presentation","명","발표","He gave a presentation on sales.","그는 판매에 대해 발표했다."],
+["conference","명","회의, 학회","The conference will be held in Busan.","학회는 부산에서 열린다."],
+["be held","구","열리다, 개최되다","The meeting will be held in Room 5.","회의는 5호실에서 열린다."],
+["venue","명","장소","The venue has changed to City Hall.","장소가 시청으로 바뀌었다."],
+["seminar","명","세미나","The seminar covers online marketing.","그 세미나는 온라인 마케팅을 다룬다."],
+["workshop","명","워크숍","Sign up for the writing workshop.","글쓰기 워크숍에 신청하세요."],
+["session","명","(활동) 시간, 회의","The training session lasts two hours.","교육 시간은 두 시간이다."],
+["certificate","명","증명서, 수료증","You will receive a certificate after the course.","과정 후 수료증을 받는다."],
+["competitive","형","경쟁력 있는","We offer competitive salaries.","우리는 경쟁력 있는 급여를 제공한다."],
+["benefit","명/동","혜택, 복리후생; 이익을 얻다","Benefits include health insurance.","복리후생에는 건강보험이 포함된다."],
+["reasonable","형","합리적인, (가격이) 적당한","The prices are very reasonable.","가격이 아주 적당하다."],
+["affordable","형","(가격이) 알맞은","We offer affordable housing.","알맞은 가격의 주택을 제공한다."],
+["immediate","형","즉각적인","We need an immediate response.","즉각적인 답변이 필요하다."],
+["immediately","부","즉시","Please call us immediately.","즉시 전화해 주세요."],
+["currently","부","현재","The position is currently open.","그 자리는 현재 비어 있다."],
+["recently","부","최근에","We recently moved our office.","우리는 최근 사무실을 옮겼다."],
+["approximately","부","대략","The trip takes approximately two hours.","이동은 대략 두 시간 걸린다."],
+["promptly","부","즉시, 정각에","The meeting will start promptly at 9.","회의는 9시 정각에 시작한다."],
+["frequently","부","자주","Customers frequently ask about delivery.","고객들이 배송에 대해 자주 묻는다."],
+["previously","부","이전에","He previously worked at a bank.","그는 이전에 은행에서 일했다."],
+["additional","형","추가의","Additional fees may apply.","추가 요금이 붙을 수 있다."],
+["mandatory","형","의무적인","Attendance is mandatory.","참석은 의무다."],
+["optional","형","선택적인","The tour is optional.","그 투어는 선택 사항이다."],
+["eligible","형","자격이 있는 (+for)","Full-time staff are eligible for bonuses.","정규직 직원은 보너스를 받을 자격이 있다."],
+["responsible","형","책임이 있는 (+for)","She is responsible for hiring.","그녀는 채용을 담당한다."],
+["in charge of","구","~을 담당하는","Mr. Han is in charge of marketing.","한 씨가 마케팅을 담당한다."],
+["provide","동","제공하다 (provide 사람 with 물건)","We provide employees with laptops.","우리는 직원들에게 노트북을 제공한다."],
+["offer","명/동","제안; 제공하다","The store offers free gift wrapping.","그 가게는 무료 선물 포장을 제공한다."],
+["include","동","포함하다","The price includes tax.","가격에 세금이 포함되어 있다."],
+["exclusive","형","독점적인, 전용의","Members get exclusive discounts.","회원은 전용 할인을 받는다."],
+["discount","명","할인","Students receive a 10% discount.","학생은 10% 할인을 받는다."],
+["advertise","동","광고하다","The job was advertised online.","그 일자리는 온라인에 광고되었다."],
+["advertisement","명","광고","I saw your advertisement in the newspaper.","신문에서 광고를 봤습니다."],
+["notice","명/동","공지; 알아차리다","A notice was posted on the board.","게시판에 공지가 붙었다."],
+["post","동","게시하다","The schedule is posted on our website.","일정은 웹사이트에 게시되어 있다."],
+["suitable","형","적합한","This room is suitable for small meetings.","이 방은 작은 회의에 적합하다."],
+["intend","동","의도하다 (be intended for ~용이다)","The guide is intended for new staff.","그 안내서는 신입 직원용이다."],
+["indicate","동","나타내다, 보여 주다","The data indicate a rise in sales.","자료는 매출 증가를 보여 준다."],
+["mention","동","언급하다","He mentioned a problem with the order.","그는 주문의 문제를 언급했다."],
+["suggest","동","제안하다, 암시하다","What is suggested about the company?","회사에 대해 무엇이 암시되는가?"],
+["recommend","동","추천하다","I recommend booking early.","일찍 예약하는 것을 추천한다."],
+["assist","동","돕다","Our staff will assist you.","저희 직원이 도와드릴 것이다."],
+["assistance","명","도움","Thank you for your assistance.","도와주셔서 감사합니다."],
+["ensure","동","보장하다, 확실히 하다","Please ensure that all doors are locked.","모든 문이 잠겼는지 확실히 해 주세요."],
+["update","명/동","최신 정보; 갱신하다","We will send you an update soon.","곧 최신 정보를 보내 드리겠습니다."],
+["reminder","명","알림, 상기시키는 것","This is a reminder about tomorrow's meeting.","내일 회의에 대한 알림입니다."],
+["regarding","전","~에 관하여","I am writing regarding your order.","주문 건에 관하여 연락드립니다."],
+["according to","구","~에 따르면","According to the report, sales rose.","보고서에 따르면 매출이 늘었다."],
+["instead of","구","~ 대신에","Use the stairs instead of the elevator.","엘리베이터 대신 계단을 이용하세요."],
+["prior to","구","~ 전에","Arrive 30 minutes prior to departure.","출발 30분 전에 도착하세요."],
+["upon","전","~하자마자, ~할 때","Payment is due upon delivery.","결제는 배송 시에 한다."]
+].map(([w,p,m,ex,exk])=>({w,p,m,ex,exk}));
+const GLOSS={};VOCAB.forEach(v=>GLOSS[v.w.toLowerCase()]=v.m);
+Object.assign(GLOSS,{"participants":"참가자들","receive":"받다","weekdays":"평일","remain":"계속 ~이다","delayed":"지연된","met":"달성했다(meet)","target":"목표","sales":"판매, 매출","size":"크기","laptop":"노트북","powerful":"강력한","battery":"배터리","manager":"관리자","spoke":"말했다(speak)","clearly":"분명하게","consultant":"컨설턴트","customers":"고객들","orders":"주문(품)","arrive":"도착하다","late":"늦게","employees":"직원들","wish":"원하다","contact":"연락하다","parking":"주차","rules":"규칙","announced":"발표된","prepared":"준비된","software":"소프트웨어","computers":"컴퓨터","reports":"보고서","diligently":"부지런히","campaign":"캠페인, 캠페인 활동","heavy":"심한","outdoor":"야외의","concert":"콘서트","applicants":"지원자들","senior":"상급의, 고위의","considered":"고려된","finance":"재무","increased":"늘어난","hours":"시간, 영업시간","holiday":"휴일","season":"시즌, 기간","hotel":"호텔","shuttle":"셔틀","airport":"공항","guests":"손님, 투숙객","neither":"~도 아닌","nor":"~도 아니다","assistant":"비서, 조수","training":"교육","director":"이사, 책임자","away":"자리를 비운","repaving":"재포장 공사","lot":"구역, 주차장","closed":"닫힌","period":"기간","garage":"차고, 주차 건물","cover":"(비용을) 부담하다","fee":"요금","receipts":"영수증들","visitors":"방문객","spaces":"자리, 공간","affected":"영향을 받은","purpose":"목적","closure":"폐쇄","relocate":"이전하다","indicated":"나타난, 언급된","reopen":"다시 열다","mentioned":"언급된"});
+
 const L="ABCD";let cur,st,tick;
 const $=s=>document.querySelector(s),key=id=>"toeic_"+id;
 function load(id){cur=SETS.find(x=>x.id===id);localStorage.setItem("toeic_last",id);
  st=JSON.parse(localStorage.getItem(key(id))||"null")||{ans:{},out:{},guess:{},skill:{},start:null,end:null,done:false};if(!st.done&&!st.start){st.start=Date.now();save()}render()}
 function save(){st.updated=Date.now();localStorage.setItem(key(cur.id),JSON.stringify(st))}
+const DAY=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5),IV=[0,1,2,4,7,15,30],NEWPERDAY=10;
+const words=()=>{try{const v=JSON.parse(localStorage.getItem("toeic_words")||"{}");return v&&typeof v==="object"&&!Array.isArray(v)?v:{}}catch(e){return{}}};
+const saveWords=v=>localStorage.setItem("toeic_words",JSON.stringify(v));
+function lemma(w){w=w.toLowerCase();const c=[w,w.replace(/'s$/,""),w.replace(/s$/,""),w.replace(/es$/,""),w.replace(/ed$/,""),w.replace(/d$/,""),w.replace(/ing$/,""),w.replace(/ing$/,"e"),w.replace(/ied$/,"y"),w.replace(/ies$/,"y"),w.replace(/ly$/,"")];for(const x of c)if(GLOSS[x])return x;return w}
+const meaning=w=>GLOSS[w.toLowerCase()]||GLOSS[lemma(w)]||"";
+function addCore(){const v=words(),d=DAY();let st=JSON.parse(localStorage.getItem("toeic_vnew")||"{}");if(st.d!==d)st={d,n:0};
+ for(const x of VOCAB){if(st.n>=NEWPERDAY)break;const k=x.w.toLowerCase();if(v[k])continue;v[k]={w:x.w,p:x.p,m:x.m,ex:x.ex,exk:x.exk,box:0,due:d,core:1,upd:Date.now()};st.n++}
+ localStorage.setItem("toeic_vnew",JSON.stringify(st));saveWords(v)}
+const dueList=()=>{const v=words(),d=DAY();return Object.entries(v).filter(([k,x])=>x.due<=d).sort((a,b)=>(b[1].mine||0)-(a[1].mine||0)||a[1].box-b[1].box).map(([k])=>k)};
+let wordMode=false,showVoc=false,vq=null,vflip=false;
+function wz(t){return esc(t).replace(/[A-Za-z][A-Za-z'’-]*/g,m=>`<span class="w${mk(m)?" mk":""}" data-w="${m}">${m}</span>`)}
+function mk(m){return !!(st&&st.mk&&st.mk[m.toLowerCase()])}
+function sentenceOf(q,word){const src=(q.p||"")+" "+q.s;const ss=src.split(/(?<=[.?!])\s+/);return (ss.find(x=>new RegExp("\\b"+word+"\\b","i").test(x))||q.s).trim()}
+function speak(t){try{const u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function vocHTML(){addCore();const v=words(),due=dueList(),mine=Object.values(v).filter(x=>x.mine),core=Object.values(v).filter(x=>x.core);
+ let h=`<div class="rec"><b>📚 단어장</b> <span class="help">· 오늘 외울 카드 <b>${due.length}</b>장 · 내가 체크한 단어 ${mine.length}개 · 필수 단어 ${core.length}/${VOCAB.length}개 시작</span>`;
+ if(!due.length)h+=`<p>🎉 오늘 단어 공부 끝! 내일 새 단어가 나와요.</p>`;
+ else{const k=vq&&due.includes(vq)?vq:due[0];vq=k;const x=v[k];
+  h+=`<div class="card"><div class="help">${x.mine?"🔤 내가 체크한 단어":"⭐ 꼭 외울 단어"} · ${x.box?x.box+"단계":"새 단어"}</div><div class="big">${esc(x.w)}</div><button class="tb" data-say="${esc(x.w)}">🔊 발음</button>`;
+  if(vflip)h+=`<p style="font-size:20px;margin:12px 0 6px"><b>${esc(x.m||"뜻 준비 중 (Claude가 채워 줄게요)")}</b> <span class="help">${esc(x.p||"")}</span></p>${x.ex?`<p style="margin:4px 0">${esc(x.ex)} <button class="tb" data-say="${esc(x.ex)}" style="padding:2px 8px">🔊</button></p><p class="help">${esc(x.exk||"")}</p>`:""}${x.sent?`<p class="help">📍 내가 본 문장: ${esc(x.sent)}</p>`:""}
+   <div class="tools" style="justify-content:center"><button class="tb" data-vk="0">😵 몰라요</button><button class="tb" data-vk="1">🙂 알아요</button></div>`;
+  else h+=`<div class="tools" style="justify-content:center;margin-top:12px"><button class="tb" id="vflipBtn">👀 뜻 보기</button></div>`;
+  h+=`</div>`}
+ if(mine.length)h+=`<b>🔤 내가 체크한 단어</b><table>${mine.sort((a,b)=>b.upd-a.upd).map(x=>`<tr><td>${esc(x.w)}</td><td>${esc(x.m||"뜻 준비 중")}</td><td class="help">${x.box}단계</td></tr>`).join("")}</table>`;
+ return h+`</div>`}
 let showRec=false,showMemo=false,pdfDoc=null,pdfLoading=false,pageOf={},groupPage={};
 const idb=(mode,fn)=>new Promise((ok,no)=>{const r=indexedDB.open("toeic",1);r.onupgradeneeded=()=>r.result.createObjectStore("files");r.onerror=()=>no(r.error);r.onsuccess=()=>{const tx=r.result.transaction("files",mode),q=fn(tx.objectStore("files"));tx.oncomplete=()=>ok(q&&q.result);tx.onerror=()=>no(tx.error)}});
 async function openPdf(buf){pdfLoading=true;$("#vmsg").textContent="PDF 여는 중…";
@@ -158,6 +372,8 @@ function inkSetup(k){let cur=null;const p=+k.dataset.p;
  const end=()=>{if(cur){cur=null;drawInk(p);saveInk()}};k.addEventListener("pointerup",end);k.addEventListener("pointercancel",end)}
 function eraseAt(p,[x,y]){const a=ink[p]||[],n=a.length;ink[p]=a.filter(S=>!S.pts.some(q=>Math.hypot(q[0]-x,q[1]-y)<.02));if(ink[p].length!==n)drawInk(p)}
 function chunksHTML(c){return `<div class="chunks">${c.split(" / ").map(x=>{const mm=x.match(/^(.*)\{(.+)\}$/),t=mm?mm[1]:x,lb=mm?mm[2]:"";return `<span class="ch">${esc(t).replace(/\[(.+?)\]/g,"<mark>$1</mark>")}${lb?`<small>${esc(lb)}</small>`:""}</span>`}).join("")}</div>`}
+function markHTML(i){const ws=Object.entries(st.mk||{}).filter(([k,x])=>x.q===i);if(!ws.length)return"";
+ return `<div class="memo" style="background:#ffeef3">🔤 <b>내가 체크한 단어</b> (단어장에 들어갔어요)<br>${ws.map(([k,x])=>`<b>${esc(x.w)}</b> ${esc(meaning(x.w)||"뜻 준비 중")} <button class="tb" data-say="${esc(x.w)}" style="padding:1px 7px">🔊</button>`).join("<br>")}</div>`}
 function explain(q){return (q.c?`<div style="margin-top:8px">✂️ <b>문장 쪼개기</b>${chunksHTML(q.c)}</div>`:"")+(q.tr?`🇰🇷 <b>해석:</b> ${esc(q.tr)}<br>`:"")+(q.m?`<div class="memo">📌 <b>외울 것:</b> ${esc(q.m)}</div>`:"")}
 const memos=()=>{try{const h=JSON.parse(localStorage.getItem("toeic_memo")||"[]");return Array.isArray(h)?h:[]}catch(e){return[]}};
 function memoHTML(){const ms=memos().sort((a,b)=>b.n-a.n||b.date-a.date);
@@ -186,6 +402,7 @@ function importText(txt){let d;try{d=JSON.parse(txt)}catch(e){return alert("이 
   if(k==="toeic_history"){if(!Array.isArray(inc))continue;const h=hist(),ids=new Set(h.map(r=>r.id));
    inc.forEach(r=>{if(r&&r.id&&!ids.has(r.id)){h.push({id:String(r.id),n:+r.n||0,set:String(r.set),title:String(r.title),score:typeof r.score==="string"?String(r.score):(+r.score||0),total:+r.total||0,time:String(r.time),date:+r.date||0});n++}});
    h.sort((a,b)=>a.date-b.date);localStorage.setItem("toeic_history",JSON.stringify(h));continue}
+  if(k==="toeic_words"){if(!inc||typeof inc!=="object"||Array.isArray(inc))continue;const v=words();for(const [wk,x] of Object.entries(inc)){if(!x||typeof x!=="object")continue;if(!v[wk]||(+x.upd||0)>(+v[wk].upd||0)){v[wk]={w:String(x.w||wk),p:String(x.p||""),m:String(x.m||""),ex:String(x.ex||""),exk:String(x.exk||""),sent:String(x.sent||""),box:Math.max(0,Math.min(6,+x.box||0)),due:+x.due||0,mine:x.mine?1:0,core:x.core?1:0,upd:+x.upd||0};n++}}saveWords(v);continue}
   if(k==="toeic_memo"){if(!Array.isArray(inc))continue;const ms=memos();inc.forEach(r=>{if(!r||!r.k)return;const f=ms.find(x=>x.k===String(r.k));if(f){f.n=Math.max(f.n,+r.n||0)}else{ms.push({k:String(r.k),m:String(r.m),n:+r.n||1,date:+r.date||0});n++}});localStorage.setItem("toeic_memo",JSON.stringify(ms));continue}
   if(!SETS.some(x=>key(x.id)===k)||!inc||typeof inc!=="object")continue;
   let loc=null;try{loc=JSON.parse(localStorage.getItem(k)||"null")}catch(e){}
@@ -196,28 +413,37 @@ function fmt(ms){const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(
 function render(){const m=$("#main");let h=`<div class="note">${cur.note}</div><p class="help">보기를 누르면 고르기 · <b>✕</b>를 누르면 지우기(소거법, 다시 누르면 되살리기) · 채점 전까지 몇 번이든 바꿀 수 있어요. 스킬과 오답 설명은 채점한 뒤에 나와요.</p>`;
  if(cur.sheet&&!pdfDoc)h=`<div class="rec"><b>📄 앱 안에서 문제 보기</b><p class="help" style="margin:6px 0">파일 앱의 <b>iCloud Drive → 토익 → ETS_토익_공식샘플.pdf</b>를 한 번 골라 주세요. PDF는 이 기기 안에서만 열리고 인터넷에 올라가지 않아요.</p><div class="tools"><button class="tb" id="pdfLoad">${pdfLoading?"⏳ 여는 중…":"📄 PDF 불러오기"}</button></div></div>`+h;
  $("#viewer").classList.toggle("on",!!(cur.sheet&&pdfDoc));$("#viewer").style.top=$("header").offsetHeight+"px";
+ if(showVoc)h=vocHTML()+h;
+ else{addCore();const n=dueList().length;h=`<div class="today">📅 <b>오늘 할 일</b> · ① 📚 단어 카드 <b>${n}</b>장 ${n?`<button class="tb" id="goVoc" style="padding:2px 9px">시작</button>`:"✅"} · ② 문제 풀기 → 결과 제출 → 해설로 복습${wordMode?`<br>🔤 <b>단어 체크 중</b>: 모르는 단어를 누르면 분홍색으로 표시되고 단어장에 들어가요.`:""}</div>`+h}
  if(showRec)h=recHTML()+h;
  if(showMemo)h=memoHTML()+h;
  if(st.done&&cur.sheet){const g=Object.values(st.guess).filter(Boolean).length;h+=`<div class="sum"><b>답 ${Object.keys(st.ans).length}/${cur.qs.length}개 표시</b> · 걸린 시간 ${fmt(st.end-st.start)} · 찍은 문제 ${g}개<br><span style="font-size:14px">채점은 Claude가 해요. 아래 버튼으로 복사해서 채팅에 붙여넣어 주세요.</span><div class="tools"><button class="tb" id="copyBtn">📋 결과 복사 (채팅에 붙여넣기)</button></div></div>`}
  else if(st.done){const r=cur.qs.filter((q,i)=>st.ans[i]===q.a).length,g=Object.values(st.guess).filter(Boolean).length;
   const wrongT={};cur.qs.forEach((q,i)=>{if(st.ans[i]!==q.a)wrongT[q.t]=(wrongT[q.t]||0)+1});
   h+=`<div class="sum"><b>결과: ${cur.qs.length}문제 중 ${r}개 맞음</b> · 걸린 시간 ${fmt(st.end-st.start)} · 찍은 문제 ${g}개<br><span style="font-size:14px">틀린 유형: ${Object.entries(wrongT).map(([t,n])=>t+" "+n).join(", ")||"없음 🎉"}</span><div class="tools"><button class="tb" id="copyBtn">📋 결과 복사 (채팅에 붙여넣기)</button></div></div>`}
- cur.qs.forEach((q,i)=>{if(q.p)h+=`<div class="passage">${q.p}</div>`;
+ cur.qs.forEach((q,i)=>{if(q.p)h+=`<div class="passage" data-q="${i}">${wz(q.p)}</div>`;
   if(cur.sheet&&q.g)h+=`<p style="margin:14px 2px 4px;font-weight:700">📄 ${q.g} ${pdfDoc&&groupPage[q.n]?`<button class="tb" data-goto="${groupPage[q.n]}" style="padding:3px 9px">지문 보기</button>`:""}</p>`;
-  h+=`<div class="q"><div class="top"><span class="num">${cur.sheet?q.n:i+1}.</span><span class="tag">${cur.sheet&&pdfDoc&&pageOf[q.n]?`<button class="tb" data-goto="${pageOf[q.n]}" style="padding:3px 9px">📄 문제 보기</button> `:""}${st.done||cur.sheet?q.t:""}</span></div>${cur.sheet?"":`<p class="stem">${q.s}</p>`}`;
+  h+=`<div class="q"><div class="top"><span class="num">${cur.sheet?q.n:i+1}.</span><span class="tag">${cur.sheet&&pdfDoc&&pageOf[q.n]?`<button class="tb" data-goto="${pageOf[q.n]}" style="padding:3px 9px">📄 문제 보기</button> `:""}${st.done||cur.sheet?q.t:""}</span></div>${cur.sheet?"":`<p class="stem" data-q="${i}">${wz(q.s)}</p>`}`;
   if(cur.sheet)h+=`<div class="row4">`;
   q.o.forEach((o,j)=>{const out=st.out[i]&&st.out[i][j];let c="pick"+(st.ans[i]===j?" sel":"")+(out?" out":"");
    if(st.done&&!cur.sheet){if(j===q.a)c+=" right";else if(st.ans[i]===j)c+=" wrong"}
-   h+=`<div class="opt"><button class="${c}" data-i="${i}" data-j="${j}"><b>${cur.sheet?L[j]:"("+L[j]+")"}</b>${o}</button><button class="x${out?" on":""}" data-xi="${i}" data-xj="${j}" aria-label="지우기">✕</button></div>`});
+   h+=`<div class="opt"><button class="${c}" data-i="${i}" data-j="${j}"><b>${cur.sheet?L[j]:"("+L[j]+")"}</b>${cur.sheet?"":wz(o)}</button><button class="x${out?" on":""}" data-xi="${i}" data-xj="${j}" aria-label="지우기">✕</button></div>`});
   if(cur.sheet)h+=`</div>`;
   h+=`<div class="tools"><button class="tb${st.guess[i]?" on":""}" data-g="${i}">${st.guess[i]?"🤔 찍음 표시됨":"🤔 찍었어요"}</button></div>`;
   if(st.done&&!cur.sheet){const ok=st.ans[i]===q.a,gu=st.guess[i];
    h+=`<div class="res ${ok&&!gu?"ok":"bad"}">${ok?(gu?"🤔 맞았지만 찍었어요 — 다시 익혀요":"✅ 맞았어요"):"❌ "+(st.ans[i]==null?"안 골랐어요":"고른 답 ("+L[st.ans[i]]+")")} · 정답 (${L[q.a]})<br>`+
-   (ok&&!gu?`💡 <b>스킬:</b> ${q.k}`:`<b>왜 틀리기 쉬운가:</b> ${q.e}<br>💡 <b>다음엔 이렇게:</b> ${q.k}`)+explain(q)+`</div>`}
+   (ok&&!gu?`💡 <b>스킬:</b> ${q.k}`:`<b>왜 틀리기 쉬운가:</b> ${q.e}<br>💡 <b>다음엔 이렇게:</b> ${q.k}`)+explain(q)+markHTML(i)+`</div>`}
   h+=`</div>`});
- m.innerHTML=h;$("#submitBtn").textContent=st.done?"다시 풀기":(cur.sheet?"다 풀었어요":"채점하기");upd()}
+ m.innerHTML=h;m.classList.toggle("wmode",wordMode);$("#submitBtn").textContent=st.done?"다시 풀기":"결과 제출";upd()}
 function upd(){$("#prog").textContent=Object.keys(st.ans).length+"/"+cur.qs.length}
-document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+document.addEventListener("click",e=>{
+ const sp=e.target.closest(".w");if(sp&&wordMode&&!(cur.sheet)){e.preventDefault();e.stopPropagation();const qi=+(sp.closest("[data-q]")?.dataset.q??sp.closest("[data-i]")?.dataset.i??-1);
+  const w=sp.dataset.w,k=w.toLowerCase();st.mk=st.mk||{};const v=words(),lk=lemma(w);
+  if(st.mk[k]){delete st.mk[k];if(v[lk]&&v[lk].mine&&!v[lk].core&&v[lk].box===0)delete v[lk]}
+  else{st.mk[k]={w,q:qi};const q=cur.qs[qi]||{s:""},base=VOCAB.find(x=>x.w.toLowerCase()===lk);
+   v[lk]=Object.assign(v[lk]||{w:base?base.w:w,p:base?base.p:"",m:meaning(w),ex:base?base.ex:"",exk:base?base.exk:"",box:0},{mine:1,due:DAY(),box:0,sent:sentenceOf(q,w),upd:Date.now()})}
+  saveWords(v);save();render();return}
+ const b=e.target.closest("button");if(!b)return;const d=b.dataset;
  if(d.i!=null&&!st.done){startTimer();const i=+d.i,j=+d.j;st.ans[i]=j;if(st.out[i])st.out[i][j]=false}
  else if(d.xi!=null&&!st.done){startTimer();const i=+d.xi,j=+d.xj;st.out[i]=st.out[i]||{};st.out[i][j]=!st.out[i][j];if(st.out[i][j]&&st.ans[i]===j)delete st.ans[i]}
  else if(d.g!=null&&!st.done){st.guess[d.g]=!st.guess[d.g]}
@@ -228,6 +454,13 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
   st.end=Date.now();if(!st.start)st.start=st.end;st.done=true;save();
   {const h=hist();h.push({id:cur.id+"_"+st.end,n:h.filter(r=>r.set===cur.id).length+1,set:cur.id,title:cur.title,score:cur.sheet?"채점 전":cur.qs.filter((q,i)=>st.ans[i]===q.a).length,total:cur.qs.length,time:fmt(st.end-st.start),date:st.end});localStorage.setItem("toeic_history",JSON.stringify(h))}
   {const ms=memos();cur.qs.forEach((q,i)=>{if(q.m&&(st.ans[i]!==q.a||st.guess[i])){const k=cur.id+"_"+i,f=ms.find(x=>x.k===k);if(f){f.n++;f.date=st.end}else ms.push({k,m:q.m,n:1,date:st.end})}});localStorage.setItem("toeic_memo",JSON.stringify(ms))}render();scrollTo(0,0);return}
+ else if(b.id==="refreshBtn"||b.id==="refreshBtn2"){location.replace(location.pathname+"?v="+Date.now());return}
+ else if(b.id==="wordBtn"){wordMode=!wordMode;b.classList.toggle("on",wordMode);render();return}
+ else if(b.id==="vocBtn"||b.id==="goVoc"){showVoc=!showVoc||b.id==="goVoc";vflip=false;render();scrollTo(0,0);return}
+ else if(b.id==="vflipBtn"){vflip=true;render();return}
+ else if(d.say!=null){speak(d.say);return}
+ else if(d.vk!=null){const v=words(),x=v[vq];if(x){if(d.vk==="1"){x.box=Math.min(x.box+1,IV.length-1);x.due=DAY()+IV[x.box]}else{x.box=0;x.due=DAY()}x.upd=Date.now();saveWords(v)}
+  const due=dueList();if(d.vk==="0"&&due.length>1){const i=due.indexOf(vq);vq=due[(i+1)%due.length]}else vq=null;vflip=false;render();return}
  else if(d.goto!=null){gotoPage(+d.goto);return}
  else if(b.id==="pdfLoad"||b.id==="pdfChange"){$("#pdfIn").click();return}
  else if(b.id==="inkBtn"){inkOn=!inkOn;b.classList.toggle("on",inkOn);$("#viewer").classList.toggle("inking",inkOn);b.textContent=inkOn?"✏️ 필기 중":"✏️ 필기";return}
@@ -247,5 +480,6 @@ const sel=$("#setSel");sel.innerHTML=SETS.map(s=>`<option value="${s.id}">${s.ti
 $("#pdfIn").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;f.arrayBuffer().then(buf=>{idb("readwrite",st=>st.put(buf,"ets_pdf")).catch(()=>{});openPdf(buf)})};
 sel.addEventListener("change",()=>{if(cur.sheet&&!pdfDoc&&!pdfLoading)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{})});
 $("#fileIn").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(importText);e.target.value=""};
-sel.onchange=()=>load(sel.value);const last=localStorage.getItem("toeic_last")||SETS[0].id;sel.value=last;load(last);if(cur.sheet)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{});
+sel.onchange=()=>load(sel.value);const last=localStorage.getItem("toeic_last")||SETS[0].id;sel.value=last;load(last);
+const APPV="2026-11-30b";fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!==APPV)$("#upd").style.display="block"}).catch(()=>{});if(cur.sheet)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{});
 </script></body></html>
