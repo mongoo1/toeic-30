@@ -40,7 +40,7 @@ footer button{flex:1;font:inherit;font-weight:600;padding:13px;border-radius:12p
 .chunks{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.ch{background:#fff;border:1px solid var(--line);border-radius:8px;padding:3px 7px;text-align:center;font-size:14px}.ch small{display:block;color:var(--sub);font-size:11px}.ch mark{background:#ffe58a;padding:0 2px;border-radius:3px}.memo{margin-top:6px;background:#fff8e6;border-radius:8px;padding:6px 8px}
 .row4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.row4 .opt{flex-direction:column;margin:0;gap:4px}.row4 .pick{text-align:center;padding:10px 0}.row4 .x{width:auto;height:30px;font-size:13px}
 #viewer{display:none;position:sticky;z-index:4;height:46vh;margin:0 auto;max-width:640px;background:#5b5b5f;overflow:auto;-webkit-overflow-scrolling:touch}
-#viewer.on{display:block}#viewer canvas{display:block;width:100%;background:#fff}
+#viewer.on{display:block}#viewer.mini{height:auto!important;overflow:hidden}#viewer.mini #pages{display:none}#viewer.mini .inkt,#viewer.mini #inkBtn,#viewer.mini #zoomBtn,#viewer.mini #pdfChange,#viewer.mini #tallBtn{display:none}#viewer.tall{height:78vh}#viewer canvas{display:block;width:100%;background:#fff}
 #vbar{position:sticky;top:0;left:0;z-index:2;display:flex;gap:6px;padding:6px;background:rgba(40,40,44,.9);overflow-x:auto;white-space:nowrap}#vbar .tb.on{background:#2f5bea;color:#fff;border-color:#2f5bea}
 .pw{position:relative;margin:0 auto 6px;width:100%}#viewer.zoom .pw{width:185%}.pw canvas{margin:0!important;width:100%!important}.pw canvas.ink{position:absolute;left:0;top:0;height:100%;background:transparent!important;touch-action:pan-x pan-y pinch-zoom}#viewer.fing .pw canvas.ink{touch-action:none}
 .inkt{display:none}#viewer.inking .inkt{display:inline-block}#vbar .tb{padding:4px 10px;font-size:13px}
@@ -52,7 +52,7 @@ footer button{flex:1;font:inherit;font-weight:600;padding:13px;border-radius:12p
 <header><h1 style="display:flex;justify-content:space-between;align-items:center"><span>토익 매일 30분 <span id="ver" style="font-size:11px;font-weight:400;color:var(--sub)"></span></span><button class="tb" id="refreshBtn" style="padding:3px 10px;font-size:13px;font-weight:400">🔄 새로고침</button></h1><div id="upd" style="display:none" class="today">✨ 앱이 새로워졌어요! <button class="tb" id="refreshBtn2" style="padding:2px 9px">🔄 지금 반영</button></div>
 <div class="row"><select id="setSel"></select><span id="timer">⏱ 0:00</span><span id="prog">0/0</span></div><div class="row tools2"><button class="tb" id="wordBtn">🔤 단어체크</button><button class="tb" id="vocBtn">📚 단어장</button><button class="tb" id="memoBtn">📒 암기장</button><button class="tb" id="recBtn">💾 기록옮기기</button></div></header>
 <input type="file" id="fileIn" multiple style="display:none">
-<div id="viewer"><div id="vbar"><button class="tb" id="inkBtn">✏️ 필기</button><span class="inkt"><button class="tb on" data-tool="pen" data-color="#d62828">🔴 펜</button> <button class="tb" data-tool="pen" data-color="#1d4ed8">🔵 펜</button> <button class="tb" data-tool="hl" data-color="#ffd60a">🖍 형광펜</button> <button class="tb" data-tool="er">🧽 지우개</button> <button class="tb" id="undoBtn">↩︎</button> <button class="tb" id="fingBtn">☝️ 손가락으로도</button></span><button class="tb" id="zoomBtn">🔍 크게</button><button class="tb" id="pdfChange">📄 PDF 바꾸기</button><span id="vmsg" style="color:#fff;font-size:12px;align-self:center"></span></div><div id="pages"></div></div>
+<div id="viewer"><div id="vbar"><button class="tb" id="miniBtn">🔽 접기</button><button class="tb" id="tallBtn">↕ 높이</button><button class="tb" id="inkBtn">✏️ 필기</button><span class="inkt"><button class="tb on" data-tool="pen" data-color="#d62828">🔴 펜</button> <button class="tb" data-tool="pen" data-color="#1d4ed8">🔵 펜</button> <button class="tb" data-tool="hl" data-color="#ffd60a">🖍 형광펜</button> <button class="tb" data-tool="er">🧽 지우개</button> <button class="tb" id="undoBtn">↩︎</button> <button class="tb" id="fingBtn">☝️ 손가락으로도</button></span><button class="tb" id="zoomBtn">🔍 크게</button><button class="tb" id="pdfChange">📄 PDF 바꾸기</button><span id="vmsg" style="color:#fff;font-size:12px;align-self:center"></span></div><div id="pages"></div></div>
 <input type="file" id="keyIn" style="display:none">
 <input type="file" id="pdfIn" accept="application/pdf,.pdf" style="display:none">
 <main id="main"></main>
@@ -357,7 +357,7 @@ async function openPdf(buf){pdfLoading=true;$("#vmsg").textContent="PDF 여는 �
   pdfDoc=doc;$("#vmsg").textContent="";}
  catch(e){pdfDoc=null;alert("PDF를 못 열었어요: "+e.message)}
  pdfLoading=false;render()}
-function gotoPage(p){const c=document.getElementById("pg"+p);if(c)$("#viewer").scrollTop=c.parentNode.offsetTop-40}
+function gotoPage(p){const v=$("#viewer");if(v.classList.contains("mini")){v.classList.remove("mini");$("#miniBtn").textContent="🔽 접기"}const c=document.getElementById("pg"+p);if(c)$("#viewer").scrollTop=c.parentNode.offsetTop-40}
 let ink={},inkOn=false,fing=false,tool={t:"pen",c:"#d62828"},undoStack=[],inkTimer=null;
 idb("readonly",st=>st.get("ink_ets")).then(v=>{if(v&&typeof v==="object"){ink=v;document.querySelectorAll("canvas.ink").forEach(k=>drawInk(+k.dataset.p))}}).catch(()=>{});
 const saveInk=()=>{clearTimeout(inkTimer);inkTimer=setTimeout(()=>idb("readwrite",st=>st.put(ink,"ink_ets")).catch(()=>{}),400)};
@@ -473,6 +473,8 @@ document.addEventListener("click",e=>{
  else if(d.tool!=null){tool={t:d.tool,c:d.color||""};document.querySelectorAll("[data-tool]").forEach(x=>x.classList.toggle("on",x===b));return}
  else if(b.id==="undoBtn"){const p=undoStack.pop();if(p!=null&&ink[p]&&ink[p].length){ink[p].pop();drawInk(p);saveInk()}return}
  else if(b.id==="fingBtn"){fing=!fing;b.classList.toggle("on",fing);$("#viewer").classList.toggle("fing",fing);return}
+ else if(b.id==="miniBtn"){const v=$("#viewer"),m=v.classList.toggle("mini");b.textContent=m?"🔼 PDF 펼치기":"🔽 접기";return}
+ else if(b.id==="tallBtn"){const t=$("#viewer").classList.toggle("tall");b.textContent=t?"↕ 낮게":"↕ 높이";return}
  else if(b.id==="zoomBtn"){const v=$("#viewer");v.classList.toggle("zoom");b.textContent=v.classList.contains("zoom")?"🔍 작게":"🔍 크게";return}
  else if(b.id==="memoBtn"){showMemo=!showMemo;render();scrollTo(0,0);return}
  else if(d.memo!=null){localStorage.setItem("toeic_memo",JSON.stringify(memos().filter(x=>x.k!==d.memo)));render();return}
@@ -489,5 +491,5 @@ $("#pdfIn").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)retur
 sel.addEventListener("change",()=>{if(cur.sheet&&!pdfDoc&&!pdfLoading)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{})});
 $("#fileIn").onchange=async e=>{const fs=[...e.target.files];e.target.value="";for(const f of fs)importText(await f.text())};
 sel.onchange=()=>load(sel.value);const last=localStorage.getItem("toeic_last")||SETS[0].id;sel.value=last;load(last);
-const APPV="2026-11-30e";$("#ver").textContent="v11-30e";fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!==APPV)$("#upd").style.display="block"}).catch(()=>{});if(cur.sheet)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{});
+const APPV="2026-12-01a";$("#ver").textContent="v12-01a";fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!==APPV)$("#upd").style.display="block"}).catch(()=>{});if(cur.sheet)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{});
 </script></body></html>
