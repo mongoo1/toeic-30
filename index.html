@@ -39,11 +39,16 @@ footer button{flex:1;font:inherit;font-weight:600;padding:13px;border-radius:12p
 .rec{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;font-size:14px}.rec table{width:100%;border-collapse:collapse;margin-top:8px}.rec td{padding:4px 2px;border-top:1px solid var(--line)}
 .chunks{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.ch{background:#fff;border:1px solid var(--line);border-radius:8px;padding:3px 7px;text-align:center;font-size:14px}.ch small{display:block;color:var(--sub);font-size:11px}.ch mark{background:#ffe58a;padding:0 2px;border-radius:3px}.memo{margin-top:6px;background:#fff8e6;border-radius:8px;padding:6px 8px}
 .row4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.row4 .opt{flex-direction:column;margin:0;gap:4px}.row4 .pick{text-align:center;padding:10px 0}.row4 .x{width:auto;height:30px;font-size:13px}
+#viewer{display:none;position:sticky;z-index:4;height:46vh;margin:0 auto;max-width:640px;background:#5b5b5f;overflow:auto;-webkit-overflow-scrolling:touch}
+#viewer.on{display:block}#viewer canvas{display:block;width:100%;margin:0 auto 6px;background:#fff}#viewer.zoom canvas{width:185%}
+#vbar{position:sticky;top:0;left:0;z-index:2;display:flex;gap:6px;padding:6px;background:rgba(40,40,44,.85)}#vbar .tb{padding:4px 10px;font-size:13px}
 .help{font-size:13px;color:var(--sub);margin:0 0 10px}
 </style></head><body>
 <header><h1>토익 매일 30분 <span style="font-weight:400;font-size:13px;color:var(--sub)">· 시험판</span></h1>
 <div class="row"><select id="setSel"></select><span id="timer">⏱ 0:00</span><span id="prog">0/0</span><button class="tb" id="memoBtn" style="padding:4px 9px">📒</button><button class="tb" id="recBtn" style="padding:4px 9px">💾</button></div></header>
 <input type="file" id="fileIn" accept=".json,application/json" style="display:none">
+<div id="viewer"><div id="vbar"><button class="tb" id="zoomBtn">🔍 크게</button><button class="tb" id="pdfChange">📄 PDF 바꾸기</button><span id="vmsg" style="color:#fff;font-size:12px;align-self:center"></span></div><div id="pages"></div></div>
+<input type="file" id="pdfIn" accept="application/pdf,.pdf" style="display:none">
 <main id="main"></main>
 <footer><button class="ghost" id="resetBtn">처음부터</button><button class="main" id="submitBtn">채점하기</button></footer>
 <script>
@@ -113,7 +118,25 @@ const $=s=>document.querySelector(s),key=id=>"toeic_"+id;
 function load(id){cur=SETS.find(x=>x.id===id);localStorage.setItem("toeic_last",id);
  st=JSON.parse(localStorage.getItem(key(id))||"null")||{ans:{},out:{},guess:{},skill:{},start:null,end:null,done:false};if(!st.done&&!st.start){st.start=Date.now();save()}render()}
 function save(){st.updated=Date.now();localStorage.setItem(key(cur.id),JSON.stringify(st))}
-let showRec=false,showMemo=false;
+let showRec=false,showMemo=false,pdfDoc=null,pdfLoading=false,pageOf={},groupPage={};
+const idb=(mode,fn)=>new Promise((ok,no)=>{const r=indexedDB.open("toeic",1);r.onupgradeneeded=()=>r.result.createObjectStore("files");r.onerror=()=>no(r.error);r.onsuccess=()=>{const tx=r.result.transaction("files",mode),q=fn(tx.objectStore("files"));tx.oncomplete=()=>ok(q&&q.result);tx.onerror=()=>no(tx.error)}});
+async function openPdf(buf){pdfLoading=true;$("#vmsg").textContent="PDF 여는 중…";
+ try{const pdfjs=await import("./vendor/pdf.min.mjs");pdfjs.GlobalWorkerOptions.workerSrc="./vendor/pdf.worker.min.mjs";
+  const doc=await pdfjs.getDocument({data:new Uint8Array(buf),isEvalSupported:false}).promise;
+  const nums=(SETS.find(x=>x.sheet)||{qs:[]}).qs.map(q=>q.n);let start=0,end=doc.numPages;pageOf={};groupPage={};
+  for(let p=1;p<=doc.numPages;p++){const t=(await (await doc.getPage(p)).getTextContent()).items.map(i=>i.str).join(" ");
+   if(!start&&/READING TEST/.test(t)&&/PART\s*5/.test(t))start=p;
+   if(start&&p>start&&/Correct Answers|Sample Form Script/.test(t)){end=p-1;break}
+   if(!start)continue;
+   nums.forEach(n=>{if(!pageOf[n]&&new RegExp("(^|\\s)"+n+"\\.\\s").test(t))pageOf[n]=p;if(!groupPage[n]&&t.includes("Questions "+n+"-"))groupPage[n]=p})}
+  if(!start)throw new Error("READING TEST 쪽을 못 찾았어요. ETS 샘플 PDF가 맞는지 확인해 주세요.");
+  const box=$("#pages");box.innerHTML="";const w=Math.min(innerWidth,640)*2;
+  for(let p=start;p<=end;p++){const pg=await doc.getPage(p),v1=pg.getViewport({scale:1}),vp=pg.getViewport({scale:w/v1.width}),c=document.createElement("canvas");
+   c.id="pg"+p;c.width=vp.width;c.height=vp.height;box.appendChild(c);await pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise}
+  pdfDoc=doc;$("#vmsg").textContent="";}
+ catch(e){pdfDoc=null;alert("PDF를 못 열었어요: "+e.message)}
+ pdfLoading=false;render()}
+function gotoPage(p){const c=document.getElementById("pg"+p);if(c)$("#viewer").scrollTop=c.offsetTop-40}
 function chunksHTML(c){return `<div class="chunks">${c.split(" / ").map(x=>{const mm=x.match(/^(.*)\{(.+)\}$/),t=mm?mm[1]:x,lb=mm?mm[2]:"";return `<span class="ch">${esc(t).replace(/\[(.+?)\]/g,"<mark>$1</mark>")}${lb?`<small>${esc(lb)}</small>`:""}</span>`}).join("")}</div>`}
 function explain(q){return (q.c?`<div style="margin-top:8px">✂️ <b>문장 쪼개기</b>${chunksHTML(q.c)}</div>`:"")+(q.tr?`🇰🇷 <b>해석:</b> ${esc(q.tr)}<br>`:"")+(q.m?`<div class="memo">📌 <b>외울 것:</b> ${esc(q.m)}</div>`:"")}
 const memos=()=>{try{const h=JSON.parse(localStorage.getItem("toeic_memo")||"[]");return Array.isArray(h)?h:[]}catch(e){return[]}};
@@ -151,6 +174,8 @@ function importText(txt){let d;try{d=JSON.parse(txt)}catch(e){return alert("이 
 function startTimer(){if(!st.start){st.start=Date.now();save()}}
 function fmt(ms){const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
 function render(){const m=$("#main");let h=`<div class="note">${cur.note}</div><p class="help">보기를 누르면 고르기 · <b>✕</b>를 누르면 지우기(소거법, 다시 누르면 되살리기) · 채점 전까지 몇 번이든 바꿀 수 있어요. 스킬과 오답 설명은 채점한 뒤에 나와요.</p>`;
+ if(cur.sheet&&!pdfDoc)h=`<div class="rec"><b>📄 앱 안에서 문제 보기</b><p class="help" style="margin:6px 0">파일 앱의 <b>iCloud Drive → 토익 → ETS_토익_공식샘플.pdf</b>를 한 번 골라 주세요. PDF는 이 기기 안에서만 열리고 인터넷에 올라가지 않아요.</p><div class="tools"><button class="tb" id="pdfLoad">${pdfLoading?"⏳ 여는 중…":"📄 PDF 불러오기"}</button></div></div>`+h;
+ $("#viewer").classList.toggle("on",!!(cur.sheet&&pdfDoc));$("#viewer").style.top=$("header").offsetHeight+"px";
  if(showRec)h=recHTML()+h;
  if(showMemo)h=memoHTML()+h;
  if(st.done&&cur.sheet){const g=Object.values(st.guess).filter(Boolean).length;h+=`<div class="sum"><b>답 ${Object.keys(st.ans).length}/${cur.qs.length}개 표시</b> · 걸린 시간 ${fmt(st.end-st.start)} · 찍은 문제 ${g}개<br><span style="font-size:14px">채점은 Claude가 해요. 아래 버튼으로 복사해서 채팅에 붙여넣어 주세요.</span><div class="tools"><button class="tb" id="copyBtn">📋 결과 복사 (채팅에 붙여넣기)</button></div></div>`}
@@ -158,8 +183,8 @@ function render(){const m=$("#main");let h=`<div class="note">${cur.note}</div><
   const wrongT={};cur.qs.forEach((q,i)=>{if(st.ans[i]!==q.a)wrongT[q.t]=(wrongT[q.t]||0)+1});
   h+=`<div class="sum"><b>결과: ${cur.qs.length}문제 중 ${r}개 맞음</b> · 걸린 시간 ${fmt(st.end-st.start)} · 찍은 문제 ${g}개<br><span style="font-size:14px">틀린 유형: ${Object.entries(wrongT).map(([t,n])=>t+" "+n).join(", ")||"없음 🎉"}</span><div class="tools"><button class="tb" id="copyBtn">📋 결과 복사 (채팅에 붙여넣기)</button></div></div>`}
  cur.qs.forEach((q,i)=>{if(q.p)h+=`<div class="passage">${q.p}</div>`;
-  if(cur.sheet&&q.g)h+=`<p style="margin:14px 2px 4px;font-weight:700">📄 ${q.g}</p>`;
-  h+=`<div class="q"><div class="top"><span class="num">${cur.sheet?q.n:i+1}.</span><span class="tag">${st.done||cur.sheet?q.t:""}</span></div>${cur.sheet?"":`<p class="stem">${q.s}</p>`}`;
+  if(cur.sheet&&q.g)h+=`<p style="margin:14px 2px 4px;font-weight:700">📄 ${q.g} ${pdfDoc&&groupPage[q.n]?`<button class="tb" data-goto="${groupPage[q.n]}" style="padding:3px 9px">지문 보기</button>`:""}</p>`;
+  h+=`<div class="q"><div class="top"><span class="num">${cur.sheet?q.n:i+1}.</span><span class="tag">${cur.sheet&&pdfDoc&&pageOf[q.n]?`<button class="tb" data-goto="${pageOf[q.n]}" style="padding:3px 9px">📄 문제 보기</button> `:""}${st.done||cur.sheet?q.t:""}</span></div>${cur.sheet?"":`<p class="stem">${q.s}</p>`}`;
   if(cur.sheet)h+=`<div class="row4">`;
   q.o.forEach((o,j)=>{const out=st.out[i]&&st.out[i][j];let c="pick"+(st.ans[i]===j?" sel":"")+(out?" out":"");
    if(st.done&&!cur.sheet){if(j===q.a)c+=" right";else if(st.ans[i]===j)c+=" wrong"}
@@ -183,6 +208,9 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
   st.end=Date.now();if(!st.start)st.start=st.end;st.done=true;save();
   {const h=hist();h.push({id:cur.id+"_"+st.end,n:h.filter(r=>r.set===cur.id).length+1,set:cur.id,title:cur.title,score:cur.sheet?"채점 전":cur.qs.filter((q,i)=>st.ans[i]===q.a).length,total:cur.qs.length,time:fmt(st.end-st.start),date:st.end});localStorage.setItem("toeic_history",JSON.stringify(h))}
   {const ms=memos();cur.qs.forEach((q,i)=>{if(q.m&&(st.ans[i]!==q.a||st.guess[i])){const k=cur.id+"_"+i,f=ms.find(x=>x.k===k);if(f){f.n++;f.date=st.end}else ms.push({k,m:q.m,n:1,date:st.end})}});localStorage.setItem("toeic_memo",JSON.stringify(ms))}render();scrollTo(0,0);return}
+ else if(d.goto!=null){gotoPage(+d.goto);return}
+ else if(b.id==="pdfLoad"||b.id==="pdfChange"){$("#pdfIn").click();return}
+ else if(b.id==="zoomBtn"){const v=$("#viewer");v.classList.toggle("zoom");b.textContent=v.classList.contains("zoom")?"🔍 작게":"🔍 크게";return}
  else if(b.id==="memoBtn"){showMemo=!showMemo;render();scrollTo(0,0);return}
  else if(d.memo!=null){localStorage.setItem("toeic_memo",JSON.stringify(memos().filter(x=>x.k!==d.memo)));render();return}
  else if(b.id==="recBtn"){showRec=!showRec;render();scrollTo(0,0);return}
@@ -192,6 +220,8 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  else return;save();render()});
 setInterval(()=>{$("#timer").textContent="⏱ "+(st.start?fmt((st.end||Date.now())-st.start):"0:00")},500);
 const sel=$("#setSel");sel.innerHTML=SETS.map(s=>`<option value="${s.id}">${s.title}</option>`).join("");
+$("#pdfIn").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;f.arrayBuffer().then(buf=>{idb("readwrite",st=>st.put(buf,"ets_pdf")).catch(()=>{});openPdf(buf)})};
+sel.addEventListener("change",()=>{if(cur.sheet&&!pdfDoc&&!pdfLoading)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{})});
 $("#fileIn").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(importText);e.target.value=""};
-sel.onchange=()=>load(sel.value);const last=localStorage.getItem("toeic_last")||SETS[0].id;sel.value=last;load(last);
+sel.onchange=()=>load(sel.value);const last=localStorage.getItem("toeic_last")||SETS[0].id;sel.value=last;load(last);if(cur.sheet)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{});
 </script></body></html>
