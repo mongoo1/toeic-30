@@ -48,7 +48,7 @@ footer button{flex:1;font:inherit;font-weight:600;padding:13px;border-radius:12p
 <footer><button class="ghost" id="resetBtn">처음부터</button><button class="main" id="submitBtn">채점하기</button></footer>
 <script>
 const SETS=[
-{id:"ets_rc",sheet:true,title:"ETS 공식 샘플 RC 답안지 (문제는 PDF)",note:"📄 문제는 <a href=\"https://www.kr.ets.org/pdfs/toeic/toeic-listening-reading-sample-test.pdf\" target=\"_blank\">ETS 공식 샘플 PDF</a>의 READING TEST에서 보세요. 이 앱에는 문제 글을 넣지 않아요(저작권). 목표 시간 25분. 다 풀면 📋 결과 복사 → Claude에게 보내면 채점하고 틀린 문제를 우리 방식으로 설명해 줘요.",
+{id:"ets_rc",sheet:true,title:"ETS 공식 샘플 RC 답안지 (문제는 PDF)",note:"📄 문제는 ETS 공식 샘플 PDF의 READING TEST에서 보세요. 👉 <b>파일 앱 → iCloud Drive → 토익 → ETS_토익_공식샘플.pdf</b> (링크가 안 열릴 때: <a href=\"https://www.ets.org/pdfs/toeic/toeic-listening-reading-sample-test.pdf\" target=\"_blank\">링크 1</a> · <a href=\"https://www.kr.ets.org/pdfs/toeic/toeic-listening-reading-sample-test.pdf\" target=\"_blank\">링크 2</a>) 이 앱에는 문제 글을 넣지 않아요(저작권). 목표 시간 25분. 다 풀면 📋 결과 복사 → Claude에게 보내면 채점하고 틀린 문제를 우리 방식으로 설명해 줘요.",
 qs:[...[101,102,103,104,105].map(n=>({n,t:"Part 5"})),...[131,132,133,134].map(n=>({n,t:"Part 6",g:n===131?"131–134 이메일":""})),
 ...[[147,"147–148 광고"],[148],[149,"149–151 기사"],[150],[151],[152,"152–153 문자 대화"],[153],[161,"161–164 안내문"],[162],[163],[164],[176,"176–180 광고 + 이메일 (지문 2개)"],[177],[178],[179],[180],[196,"196–200 광고 + 장바구니 + 이메일 (지문 3개)"],[197],[198],[199],[200]].map(([n,g])=>({n,t:"Part 7",g:g||""}))].map(q=>({...q,s:"",o:["","","",""],a:-1}))},
 {id:"p1128",title:"11/28 약점 연습 10문제",note:"⚠️ 모두 AI가 새로 만든 문제예요 (ETS 기출 원문 아님). 토익 형식·유형·함정만 따라 만들었어요.",qs:[
