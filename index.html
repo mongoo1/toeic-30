@@ -308,17 +308,44 @@ Object.assign(GLOSS,{"participants":"참가자들","receive":"받다","weekdays"
 
 const L="ABCD";let cur,st,tick;
 const $=s=>document.querySelector(s),key=id=>"toeic_"+id;
-function load(id){cur=SETS.find(x=>x.id===id);localStorage.setItem("toeic_last",id);
- st=JSON.parse(localStorage.getItem(key(id))||"null")||{ans:{},out:{},guess:{},skill:{},start:null,end:null,done:false};if(!st.done&&!st.start){st.start=Date.now();localStorage.setItem(key(id),JSON.stringify(st))}render()}
-function save(){st.updated=Date.now();localStorage.setItem(key(cur.id),JSON.stringify(st))}
+const newRid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const ridOf=x=>x.rid||("legacy_"+(x.start||x.end||0));
+const atts=()=>{try{const v=JSON.parse(localStorage.getItem("toeic_att")||"{}");return v&&typeof v==="object"&&!Array.isArray(v)?v:{}}catch(e){return{}}};
+const saveAtts=v=>localStorage.setItem("toeic_att",JSON.stringify(v));
+function archive(setId,x){if(!x||!x.done)return false;const A=atts(),r=ridOf(x);A[setId]=A[setId]||{};if(A[setId][r])return false;
+ A[setId][r]={rid:r,ans:x.ans||{},guess:x.guess||{},out:x.out||{},mk:x.mk||{},start:x.start||0,end:x.end||0,pz:x.pz||0};saveAtts(A);return true}
+let viewing=null;
+function load(id,viewRid){cur=SETS.find(x=>x.id===id)||SETS[0];id=cur.id;localStorage.setItem("toeic_last",id);viewing=null;
+ st=null;try{st=JSON.parse(localStorage.getItem(key(id))||"null")}catch(e){}
+ if(!st||typeof st!=="object")st={ans:{},out:{},guess:{},skill:{},start:null,end:null,done:false};
+ if(!st.rid){st.rid=st.done||st.start?ridOf(st):newRid();localStorage.setItem(key(id),JSON.stringify(st))}
+ if(st.done)archive(id,st);
+ if(!st.done&&!st.start){st.start=Date.now();localStorage.setItem(key(id),JSON.stringify(st))}
+ if(viewRid){const a=(atts()[id]||{})[viewRid];if(a){viewing=viewRid;st=Object.assign({skill:{}},JSON.parse(JSON.stringify(a)),{done:true,view:true})}}
+ render()}
+function save(){if(st.view)return;st.updated=Date.now();localStorage.setItem(key(cur.id),JSON.stringify(st))}
+const elapsed=x=>!x||!x.start?0:Math.max(0,(x.end||Date.now())-x.start-(x.pz||0)-(x.pzAt&&!x.end?Date.now()-x.pzAt:0));
+function pauseNow(on){if(!st||st.done||st.view||!st.start)return;if(on&&!st.pzAt){st.pzAt=Date.now()}else if(!on&&st.pzAt){st.pz=(st.pz||0)+Date.now()-st.pzAt;st.pzAt=null}localStorage.setItem(key(cur.id),JSON.stringify(st))}
+document.addEventListener("visibilitychange",()=>pauseNow(document.hidden));
+function grade(S,a){const r={score:0,wrong:[],un:0,gr:0};S.qs.forEach((q,i)=>{const x=a.ans?a.ans[i]:undefined;if(x==null){r.un++;return}if(x===q.a){r.score++;if(a.guess&&a.guess[i])r.gr++}else r.wrong.push(i)});return r}
+function allRows(){const A=atts(),rows=[];for(const S of SETS){const list=Object.values(A[S.id]||{}).sort((a,b)=>a.end-b.end);
+  list.forEach((a,j)=>{const keyed=!(S.sheet&&!S.keyed),g=keyed?grade(S,a):null;rows.push({id:S.id+"_"+a.end,set:S.id,rid:a.rid,title:S.title,n:j+1,score:keyed?g.score:"채점 전",un:g?g.un:0,total:S.qs.length,time:fmt(Math.max(0,a.end-a.start-(a.pz||0))),date:a.end})})}
+ const have=new Set(rows.map(r=>r.id));hist().forEach(r=>{if(!have.has(r.id))rows.push(r)});return rows.sort((a,b)=>a.date-b.date)}
+function derivedMemos(){const A=atts(),gone=memoGone(),out={};for(const S of SETS){if(S.sheet&&!S.keyed)continue;
+  Object.values(A[S.id]||{}).forEach(a=>S.qs.forEach((q,i)=>{const x=a.ans?a.ans[i]:undefined;if(!q.m||x==null)return;if(x!==q.a||(a.guess&&a.guess[i])){const k=S.id+"_"+i;if(gone[k]&&a.end<=gone[k])return;const o=out[k]=out[k]||{k,m:q.m,n:0,date:0};o.n++;o.date=Math.max(o.date,a.end)}}))}
+ memos().forEach(x=>{if(!x||!x.k||out[x.k]||(gone[x.k]&&(x.date||0)<=gone[x.k]))return;out[x.k]={k:String(x.k),m:String(x.m||""),n:+x.n||1,date:+x.date||0}});return Object.values(out)}
+const memoGone=()=>{try{const v=JSON.parse(localStorage.getItem("toeic_memogone")||"{}");return v&&typeof v==="object"?v:{}}catch(e){return{}}};
 const DAY=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5),IV=[0,1,2,4,7,15,30],NEWPERDAY=10;
 const words=()=>{try{const v=JSON.parse(localStorage.getItem("toeic_words")||"{}");return v&&typeof v==="object"&&!Array.isArray(v)?v:{}}catch(e){return{}}};
 const saveWords=v=>localStorage.setItem("toeic_words",JSON.stringify(v));
-function lemma(w){w=w.toLowerCase();const c=[w,w.replace(/'s$/,""),w.replace(/s$/,""),w.replace(/es$/,""),w.replace(/ed$/,""),w.replace(/d$/,""),w.replace(/ing$/,""),w.replace(/ing$/,"e"),w.replace(/ied$/,"y"),w.replace(/ies$/,"y"),w.replace(/ly$/,"")];for(const x of c)if(GLOSS[x])return x;return w}
+const VMAP={};VOCAB.forEach(v=>VMAP[v.w.toLowerCase()]=v);
+function lemma(w){w=w.toLowerCase().replace(/’/g,"'");const c=[w,w.replace(/'s$/,""),w.replace(/ies$/,"y"),w.replace(/ied$/,"y"),w.replace(/es$/,""),w.replace(/s$/,""),w.replace(/([b-df-hj-np-tv-z])\1(ed|ing)$/,"$1"),w.replace(/ed$/,""),w.replace(/d$/,""),w.replace(/ing$/,""),w.replace(/ing$/,"e"),w.replace(/ly$/,"")];
+ for(const x of c)if(VMAP[x])return x;for(const x of c)if(GLOSS[x])return x;return w}
 const meaning=w=>GLOSS[w.toLowerCase()]||GLOSS[lemma(w)]||"";
-function addCore(){const v=words(),d=DAY();let st=JSON.parse(localStorage.getItem("toeic_vnew")||"{}");if(st.d!==d)st={d,n:0};
- for(const x of VOCAB){if(st.n>=NEWPERDAY)break;const k=x.w.toLowerCase();if(v[k])continue;v[k]={w:x.w,p:x.p,m:x.m,ex:x.ex,exk:x.exk,box:0,due:d,core:1,upd:Date.now()};st.n++}
- localStorage.setItem("toeic_vnew",JSON.stringify(st));saveWords(v)}
+const wordKey=w=>lemma(w);
+function addCore(){const v=words(),d=DAY();let n=Object.values(v).filter(x=>x.core&&x.add===d).length,ch=false;
+ for(const x of VOCAB){if(n>=NEWPERDAY)break;const k=x.w.toLowerCase();if(v[k]){if(!v[k].core){v[k].core=1;v[k].add=v[k].add||d;ch=true}continue}v[k]={w:x.w,p:x.p,m:x.m,ex:x.ex,exk:x.exk,box:0,due:d,core:1,add:d,upd:0};n++;ch=true}
+ if(ch)saveWords(v)}
 const dueList=()=>{const v=words(),d=DAY();return Object.entries(v).filter(([k,x])=>x.due<=d).sort((a,b)=>(b[1].mine||0)-(a[1].mine||0)||a[1].box-b[1].box).map(([k])=>k)};
 let wordMode=false,showVoc=false,vq=null,vflip=false;
 function wz(t){return esc(t).replace(/[A-Za-z][A-Za-z'’-]*/g,m=>`<span class="w${mk(m)?" mk":""}" data-w="${m}">${m}</span>`)}
@@ -337,7 +364,10 @@ function vocHTML(){addCore();const v=words(),due=dueList(),mine=Object.values(v)
  if(mine.length)h+=`<b>🔤 내가 체크한 단어</b><table>${mine.sort((a,b)=>b.upd-a.upd).map(x=>`<tr><td>${esc(x.w)}</td><td>${esc(x.m||"뜻 준비 중")}</td><td class="help">${x.box}단계</td></tr>`).join("")}</table>`;
  return h+`</div>`}
 const nokey=()=>cur&&cur.sheet&&!cur.keyed;
-function applyKey(d){if(!d||d.app!=="toeic30-key"||!Array.isArray(d.items))return false;const S=SETS.find(x=>x.id===d.set);if(!S)return false;let n=0;d.items.forEach(it=>{const q=S.qs.find(q=>q.n===+it.n);if(q&&Number.isInteger(it.a)&&it.a>=0&&it.a<4){q.a=it.a;for(const f of ["e","k","c","tr","m"])q[f]=String(it[f]||"");n++}});S.keyed=n===S.qs.length;return S.keyed}
+function applyKey(d){if(!d||d.app!=="toeic30-key"||!Array.isArray(d.items))return false;const S=SETS.find(x=>x.id===d.set);if(!S||!S.sheet)return false;
+ const byN={};for(const it of d.items){if(!it||typeof it!=="object")return false;const n=+it.n;if(!S.qs.some(q=>q.n===n)||byN[n]||!Number.isInteger(it.a)||it.a<0||it.a>3)return false;byN[n]=it}
+ if(Object.keys(byN).length!==S.qs.length)return false;
+ S.qs.forEach(q=>{const it=byN[q.n];q.a=it.a;for(const f of ["e","k","c","tr","m"])q[f]=String(it[f]||"")});S.keyed=true;return true}
 let showRec=false,showMemo=false,pdfDoc=null,pdfLoading=false,pageOf={},groupPage={};
 const idb=(mode,fn)=>new Promise((ok,no)=>{const r=indexedDB.open("toeic",1);r.onupgradeneeded=()=>r.result.createObjectStore("files");r.onerror=()=>no(r.error);r.onsuccess=()=>{const tx=r.result.transaction("files",mode),q=fn(tx.objectStore("files"));tx.oncomplete=()=>ok(q&&q.result);tx.onerror=()=>no(tx.error)}});
 async function openPdf(buf){pdfLoading=true;$("#vmsg").textContent="PDF 여는 중…";
@@ -377,32 +407,38 @@ function inkSetup(k){let cur=null;const p=+k.dataset.p;
  k.addEventListener("touchmove",e=>{if(cur)e.preventDefault()},{passive:false});
  const pos=e=>{const r=k.getBoundingClientRect();return[+((e.clientX-r.left)/r.width).toFixed(4),+((e.clientY-r.top)/r.height).toFixed(4)]};
  k.addEventListener("pointerdown",e=>{if(!inkOn||!(e.pointerType==="pen"||e.pointerType==="mouse"||fing))return;e.preventDefault();k.setPointerCapture(e.pointerId);
-  if(tool.t==="er"){cur={er:true};eraseAt(p,pos(e));return}cur={t:tool.t,c:tool.c,pts:[pos(e)]};(ink[p]=ink[p]||[]).push(cur);undoStack.push(p);drawInk(p)});
- k.addEventListener("pointermove",e=>{if(!cur)return;e.preventDefault();if(cur.er){eraseAt(p,pos(e));return}cur.pts.push(pos(e));const x=k.getContext("2d");strokeDraw(x,k,{...cur,pts:cur.pts.slice(-2)})});
- const end=()=>{if(cur){cur=null;drawInk(p);saveInk()}};k.addEventListener("pointerup",end);k.addEventListener("pointercancel",end)}
-function eraseAt(p,[x,y]){const a=ink[p]||[],n=a.length;ink[p]=a.filter(S=>!S.pts.some(q=>Math.hypot(q[0]-x,q[1]-y)<.02));if(ink[p].length!==n)drawInk(p)}
+  if(tool.t==="er"){cur={er:true,gone:[]};eraseAt(p,pos(e),cur);return}cur={t:tool.t,c:tool.c,pts:[pos(e)]};(ink[p]=ink[p]||[]).push(cur);undoStack.push({p,add:cur});drawInk(p)});
+ k.addEventListener("pointermove",e=>{if(!cur)return;e.preventDefault();if(cur.er){eraseAt(p,pos(e),cur);return}cur.pts.push(pos(e));const x=k.getContext("2d");strokeDraw(x,k,{...cur,pts:cur.pts.slice(-2)})});
+ const end=()=>{if(cur){if(cur.er&&cur.gone.length)undoStack.push({p,gone:cur.gone});cur=null;drawInk(p);saveInk()}};k.addEventListener("pointerup",end);k.addEventListener("pointercancel",end)}
+function eraseAt(p,[x,y],c){const a=ink[p]||[],keep=[];for(const S of a){if(S.pts.some(q=>Math.hypot(q[0]-x,q[1]-y)<.02)){if(c)c.gone.push(S)}else keep.push(S)}if(keep.length!==a.length){ink[p]=keep;drawInk(p)}}
 function chunksHTML(c){return `<div class="chunks">${c.split(" / ").map(x=>{const mm=x.match(/^(.*)\{(.+)\}$/),t=mm?mm[1]:x,lb=mm?mm[2]:"";return `<span class="ch">${esc(t).replace(/\[(.+?)\]/g,"<mark>$1</mark>")}${lb?`<small>${esc(lb)}</small>`:""}</span>`}).join("")}</div>`}
 function markHTML(i){const ws=Object.entries(st.mk||{}).filter(([k,x])=>x.q===i);if(!ws.length)return"";
  return `<div class="memo" style="background:#ffeef3">🔤 <b>내가 체크한 단어</b> (단어장에 들어갔어요)<br>${ws.map(([k,x])=>`<b>${esc(x.w)}</b> ${esc(meaning(x.w)||"뜻 준비 중")} <button class="tb" data-say="${esc(x.w)}" style="padding:1px 7px">🔊</button>`).join("<br>")}</div>`}
 function explain(q){return (q.c?`<div style="margin-top:8px">✂️ <b>문장 쪼개기</b>${chunksHTML(q.c)}</div>`:"")+(q.tr?`🇰🇷 <b>해석:</b> ${esc(q.tr)}<br>`:"")+(q.m?`<div class="memo">📌 <b>외울 것:</b> ${esc(q.m)}</div>`:"")}
 const memos=()=>{try{const h=JSON.parse(localStorage.getItem("toeic_memo")||"[]");return Array.isArray(h)?h:[]}catch(e){return[]}};
-function memoHTML(){const ms=memos().sort((a,b)=>b.n-a.n||b.date-a.date);
+function memoHTML(){const ms=derivedMemos().sort((a,b)=>b.n-a.n||b.date-a.date);
  return `<div class="rec"><b>📒 암기장</b> <span class="help">틀리거나 찍은 문제의 '외울 것'이 저절로 모여요. 여러 번 틀린 것이 위에 와요.</span>${ms.length?ms.map(x=>`<div class="memo" style="margin-top:8px">${esc(x.m)}<br><span class="help">${x.n}번 틀림 · <button class="tb" data-memo="${esc(x.k)}" style="padding:2px 8px">✔ 외웠어요</button></span></div>`).join(""):`<p class="help">아직 비어 있어요.</p>`}</div>`}
 const hist=()=>{try{const h=JSON.parse(localStorage.getItem("toeic_history")||"[]");return Array.isArray(h)?h:[]}catch(e){return[]}};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const stamp=d=>{d=new Date(d);const p=n=>String(n).padStart(2,"0");return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"-"+p(d.getHours())+p(d.getMinutes())};
 const ds=d=>{d=new Date(d);return (d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
-function recHTML(){const h=hist().slice(-10).reverse(),le=localStorage.getItem("toeic_lastExport");
+function recHTML(){const h=allRows().slice(-15).reverse(),le=localStorage.getItem("toeic_lastExport");
  return `<div class="rec"><b>💾 기기 바꿀 때 기록 옮기기</b><p class="help" style="margin:6px 0">파일은 <b>토익기록.json 하나</b>만 써요.<br>▶ <b>공부 시작할 때</b>: 📂 불러오기 → iCloud Drive의 <b>토익기록.json</b> 고르기<br>■ <b>공부 끝날 때</b>: 💾 저장 → 공유 창에서 <b>"토익 기록 저장"</b> 단축어 누르기 (자동으로 덮어써요). 단축어가 없으면 "파일에 저장" → iCloud Drive → 토익<br>💡 <b>토익기록 2.json</b>처럼 숫자 붙은 파일이 생겼으면, 불러오기 때 <b>여러 개를 한꺼번에 골라도</b> 다 합쳐져요. 합친 뒤 저장하고 숫자 붙은 파일은 지워도 돼요<br>⚠️ 순서가 중요해요: <b>불러오기 먼저, 저장은 나중</b>. 안 그러면 다른 기기 기록이 파일에서 빠져요.</p>
  <div class="tools"><button class="tb" id="expBtn">💾 기록 저장</button><button class="tb" id="impBtn">📂 기록 불러오기</button></div>
  <p class="help" style="margin:8px 0 0">마지막 저장: ${le?ds(+le):"아직 없음"}</p>
- <b style="display:block;margin-top:10px">📈 최근 결과</b>${h.length?`<table>${h.map(r=>`<tr><td>${ds(r.date)}</td><td>${esc(r.title)}${r.n?` <span class="help">(${+r.n}회째${+r.n===1?"·첫 풀이":""})</span>`:""}</td><td>${esc(r.score)}/${+r.total}</td><td>${esc(r.time)}</td></tr>`).join("")}</table>`:`<p class="help">아직 채점한 기록이 없어요.</p>`}</div>`}
+ <b style="display:block;margin-top:10px">📈 최근 결과</b> <span class="help">'보기'를 누르면 그때 고른 답과 해설을 다시 볼 수 있어요</span>${h.length?`<table>${h.map(r=>`<tr><td>${ds(r.date)}</td><td>${esc(r.title)}${r.n?` <span class="help">(${+r.n}회째${+r.n===1?"·첫 풀이":""})</span>`:""}</td><td>${esc(r.score)}/${+r.total}${r.un?`<br><span class="help">안 푼 ${+r.un}</span>`:""}</td><td>${esc(r.time)}</td><td>${r.rid?`<button class="tb" data-vset="${esc(r.set)}" data-vrid="${esc(r.rid)}" style="padding:2px 8px">보기</button>`:""}</td></tr>`).join("")}</table>`:`<p class="help">아직 채점한 기록이 없어요.</p>`}</div>`}
 function exportData(){const data={app:"toeic30",v:1,saved:Date.now(),items:{}};
  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith("toeic_")&&k!=="toeic_lastExport")data.items[k]=localStorage.getItem(k)}
  const name="토익기록.json",blob=new Blob([JSON.stringify(data)],{type:"application/json"}),done=()=>{localStorage.setItem("toeic_lastExport",Date.now());render()};
  let f=null;try{f=new File([blob],name,{type:"application/json"})}catch(e){}
  if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).then(done).catch(()=>{})}
  else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();done()}}
+function cleanState(S,x){if(!x||typeof x!=="object"||Array.isArray(x))return null;const o={ans:{},out:{},guess:{},mk:{},skill:{}};
+ for(const [i,v] of Object.entries(x.ans||{})){const ii=+i;if(Number.isInteger(ii)&&ii>=0&&ii<S.qs.length&&Number.isInteger(v)&&v>=0&&v<4)o.ans[ii]=v}
+ for(const [i,v] of Object.entries(x.guess||{})){const ii=+i;if(Number.isInteger(ii)&&ii>=0&&ii<S.qs.length&&v)o.guess[ii]=true}
+ for(const [i,v] of Object.entries(x.out||{})){const ii=+i;if(!Number.isInteger(ii)||ii<0||ii>=S.qs.length||!v||typeof v!=="object")continue;o.out[ii]={};for(const [j,b] of Object.entries(v)){if(+j>=0&&+j<4&&b)o.out[ii][+j]=true}}
+ for(const [w,v] of Object.entries(x.mk||{})){if(/^[a-z'’-]{1,40}$/i.test(w)&&v&&typeof v==="object")o.mk[w.toLowerCase()]={w:String(v.w||w).slice(0,40),q:Number.isInteger(+v.q)?+v.q:-1}}
+ for(const f of ["start","end","updated","pz"])o[f]=Math.max(0,+x[f]||0)||(f==="end"?null:0);o.done=!!x.done&&!!o.end;o.rid=typeof x.rid==="string"&&x.rid.length<40?x.rid:ridOf(o);return o}
 function importText(txt){let d;try{d=JSON.parse(txt)}catch(e){return alert("이 파일은 토익 기록 파일이 아니에요.")}
  if(!d||d.app!=="toeic30"||typeof d.items!=="object")return alert("이 파일은 토익 기록 파일이 아니에요.");
  
@@ -412,12 +448,19 @@ function importText(txt){let d;try{d=JSON.parse(txt)}catch(e){return alert("이 
   if(k==="toeic_history"){if(!Array.isArray(inc))continue;const h=hist(),ids=new Set(h.map(r=>r.id));
    inc.forEach(r=>{if(r&&r.id&&!ids.has(r.id)){h.push({id:String(r.id),n:+r.n||0,set:String(r.set),title:String(r.title),score:typeof r.score==="string"?String(r.score):(+r.score||0),total:+r.total||0,time:String(r.time),date:+r.date||0});n++}});
    h.sort((a,b)=>a.date-b.date);localStorage.setItem("toeic_history",JSON.stringify(h));continue}
-  if(k==="toeic_words"){if(!inc||typeof inc!=="object"||Array.isArray(inc))continue;const v=words();for(const [wk,x] of Object.entries(inc)){if(!x||typeof x!=="object")continue;if(!v[wk]||(+x.upd||0)>(+v[wk].upd||0)){v[wk]={w:String(x.w||wk),p:String(x.p||""),m:String(x.m||""),ex:String(x.ex||""),exk:String(x.exk||""),sent:String(x.sent||""),box:Math.max(0,Math.min(6,+x.box||0)),due:+x.due||0,mine:x.mine?1:0,core:x.core?1:0,upd:+x.upd||0};n++}}saveWords(v);continue}
+  if(k==="toeic_words"){if(!inc||typeof inc!=="object"||Array.isArray(inc))continue;const v=words();for(const [wk,x] of Object.entries(inc)){if(!x||typeof x!=="object")continue;const L0=v[wk],better=!L0||(+x.upd||0)>(+L0.upd||0)||((+x.upd||0)===(+L0.upd||0)&&(+x.box||0)>(+L0.box||0));if(better){v[wk]={w:String(x.w||wk),p:String(x.p||""),m:String(x.m||""),ex:String(x.ex||""),exk:String(x.exk||""),sent:String(x.sent||""),box:Math.max(0,Math.min(6,+x.box||0)),due:+x.due||0,mine:x.mine||(L0&&L0.mine)?1:0,core:x.core||(L0&&L0.core)?1:0,add:+x.add||(L0&&L0.add)||0,upd:+x.upd||0};n++}}saveWords(v);continue}
   if(k==="toeic_memo"){if(!Array.isArray(inc))continue;const ms=memos();inc.forEach(r=>{if(!r||!r.k)return;const f=ms.find(x=>x.k===String(r.k));if(f){f.n=Math.max(f.n,+r.n||0)}else{ms.push({k:String(r.k),m:String(r.m),n:+r.n||1,date:+r.date||0});n++}});localStorage.setItem("toeic_memo",JSON.stringify(ms));continue}
-  if(!SETS.some(x=>key(x.id)===k)||!inc||typeof inc!=="object")continue;
+  if(k==="toeic_att"){if(!inc||typeof inc!=="object"||Array.isArray(inc))continue;const A=atts();for(const S of SETS){const src=inc[S.id];if(!src||typeof src!=="object")continue;A[S.id]=A[S.id]||{};for(const [r,a] of Object.entries(src)){const c=cleanState(S,a);if(c&&!A[S.id][r]){A[S.id][r]=Object.assign(c,{rid:r});n++}}}saveAtts(A);continue}
+  if(k==="toeic_memogone"){if(!inc||typeof inc!=="object")continue;const g=memoGone();for(const [mk2,t] of Object.entries(inc))if(+t>(g[mk2]||0))g[mk2]=+t;localStorage.setItem("toeic_memogone",JSON.stringify(g));continue}
+  const S=SETS.find(x=>key(x.id)===k);if(!S)continue;const ci=cleanState(S,inc);if(!ci)continue;
   let loc=null;try{loc=JSON.parse(localStorage.getItem(k)||"null")}catch(e){}
-  const sc=x=>!x?-1:(x.done?2:0)+(x.ans&&Object.keys(x.ans).length?1:0);
-  if(sc(inc)>sc(loc)||(sc(inc)===sc(loc)&&(+inc.updated||0)>(loc&&+loc.updated||0))){localStorage.setItem(k,JSON.stringify(inc));n++}}
+  if(ci.done&&archive(S.id,ci))n++;
+  if(!loc){localStorage.setItem(k,JSON.stringify(ci));n++;continue}
+  if(loc.done)archive(S.id,loc);
+  const same=ridOf(ci)===ridOf(loc),sc=x=>(x.done?2:0)+(Object.keys(x.ans||{}).length?1:0);
+  const empty=x=>!x.done&&!Object.keys(x.ans||{}).length&&!Object.keys(x.out||{}).length;
+  const take=empty(loc)?true:same?(sc(ci)>sc(loc)||(sc(ci)===sc(loc)&&(+ci.updated||0)>(+loc.updated||0))):((ci.start||0)>(loc.start||0)&&!(ci.done&&!loc.done&&Object.keys(loc.ans||{}).length));
+  if(take){localStorage.setItem(k,JSON.stringify(ci));n++}}
  alert(n?"기록을 "+n+"개 합쳤어요 ✅":"이 기기 기록이 이미 더 최신이에요. 바뀐 게 없어요.");load(cur.id)}
 function startTimer(){if(!st.start){st.start=Date.now();save()}}
 function fmt(ms){const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
@@ -430,10 +473,10 @@ function render(){const m=$("#main");let h=`<div class="note">${cur.note}</div><
  else{addCore();const n=dueList().length;h=`<div class="today">📅 <b>오늘 할 일</b> · ① 📚 단어 카드 <b>${n}</b>장 ${n?`<button class="tb" id="goVoc" style="padding:2px 9px">시작</button>`:"✅"} · ② 문제 풀기 → 결과 제출 → 해설로 복습${wordMode?`<br>🔤 <b>단어 체크 중</b>: 모르는 단어를 누르면 분홍색으로 표시되고 단어장에 들어가요.`:""}</div>`+h}
  if(showRec)h=recHTML()+h;
  if(showMemo)h=memoHTML()+h;
- if(st.done&&nokey()){const g=Object.values(st.guess).filter(Boolean).length;h+=`<div class="sum"><b>답 ${Object.keys(st.ans).length}/${cur.qs.length}개 표시</b> · 걸린 시간 ${fmt(st.end-st.start)} · 찍은 문제 ${g}개<br><span style="font-size:14px">❌ <b>해설 파일이 아직 없어서 채점을 못 했어요.</b> 아래 버튼 → 파일 앱 <b>iCloud Drive → 토익 → ETS샘플_해설.json</b>을 고르면 바로 채점되고 해설이 나와요.</span><div class="tools"><button class="tb main" id="keyLoad" style="background:var(--pick);color:#fff">📂 해설 파일 불러오기</button></div></div>`}
- else if(st.done){const r=cur.qs.filter((q,i)=>st.ans[i]===q.a).length,g=Object.values(st.guess).filter(Boolean).length;
-  const wrongT={};cur.qs.forEach((q,i)=>{if(st.ans[i]!==q.a)wrongT[q.t]=(wrongT[q.t]||0)+1});
-  h+=`<div class="sum"><b>결과: ${cur.qs.length}문제 중 ${r}개 맞음</b> · 걸린 시간 ${fmt(st.end-st.start)} · 찍은 문제 ${g}개<br><span style="font-size:14px">틀린 유형: ${Object.entries(wrongT).map(([t,n])=>t+" "+n).join(", ")||"없음 🎉"}</span><p class="help" style="margin:6px 0 0">👇 아래로 내려가며 문제마다 <b>정답·해설</b>을 보고 복습하세요. 틀린 문제는 빨간색, 정답은 초록색이에요.</p></div>`}
+ if(st.done&&nokey()){const g=Object.values(st.guess).filter(Boolean).length;h+=`<div class="sum"><b>답 ${Object.keys(st.ans).length}/${cur.qs.length}개 표시</b> · 걸린 시간 ${fmt(elapsed(st))} · 찍은 문제 ${g}개<br><span style="font-size:14px">❌ <b>해설 파일이 아직 없어서 채점을 못 했어요.</b> 아래 버튼 → 파일 앱 <b>iCloud Drive → 토익 → ETS샘플_해설.json</b>을 고르면 바로 채점되고 해설이 나와요.</span><div class="tools"><button class="tb main" id="keyLoad" style="background:var(--pick);color:#fff">📂 해설 파일 불러오기</button></div></div>`}
+ else if(st.done){const gg=grade(cur,st);if(st.view)h+=`<div class="today">📄 <b>지난 풀이 보는 중</b> (${ds(st.end)}) — 아래 버튼으로 지금 풀이로 돌아가요.</div>`;const r=cur.qs.filter((q,i)=>st.ans[i]===q.a).length,g=Object.values(st.guess).filter(Boolean).length;
+  const wrongT={};cur.qs.forEach((q,i)=>{if(st.ans[i]!=null&&st.ans[i]!==q.a)wrongT[q.t]=(wrongT[q.t]||0)+1});
+  h+=`<div class="sum"><b>결과: ${cur.qs.length}문제 중 ${r}개 맞음</b>${gg.un?` · 안 푼 문제 ${gg.un}개`:""} · 걸린 시간 ${fmt(elapsed(st))} · 찍은 문제 ${g}개<br><span style="font-size:14px">틀린 유형: ${Object.entries(wrongT).map(([t,n])=>t+" "+n).join(", ")||"없음 🎉"}</span><p class="help" style="margin:6px 0 0">👇 아래로 내려가며 문제마다 <b>정답·해설</b>을 보고 복습하세요. 틀린 문제는 빨간색, 정답은 초록색이에요.</p></div>`}
  cur.qs.forEach((q,i)=>{if(q.p)h+=`<div class="passage" data-q="${i}">${wz(q.p)}</div>`;
   if(cur.sheet&&q.g)h+=`<p style="margin:14px 2px 4px;font-weight:700">📄 ${q.g} ${pdfDoc&&groupPage[q.n]?`<button class="tb" data-goto="${groupPage[q.n]}" style="padding:3px 9px">지문 보기</button>`:""}</p>`;
   h+=`<div class="q"><div class="top"><span class="num">${cur.sheet?q.n:i+1}.</span><span class="tag">${cur.sheet&&pdfDoc&&pageOf[q.n]?`<button class="tb" data-goto="${pageOf[q.n]}" style="padding:3px 9px">📄 문제 보기</button> `:""}${st.done||cur.sheet?q.t:""}</span></div>${cur.sheet?"":`<p class="stem" data-q="${i}">${wz(q.s)}</p>`}`;
@@ -445,9 +488,9 @@ function render(){const m=$("#main");let h=`<div class="note">${cur.note}</div><
   h+=`<div class="tools"><button class="tb${st.guess[i]?" on":""}" data-g="${i}">${st.guess[i]?"🤔 찍음 표시됨":"🤔 찍었어요"}</button></div>`;
   if(st.done&&!nokey()){const ok=st.ans[i]===q.a,gu=st.guess[i];
    h+=`<div class="res ${ok&&!gu?"ok":"bad"}">${ok?(gu?"🤔 맞았지만 찍었어요 — 다시 익혀요":"✅ 맞았어요"):"❌ "+(st.ans[i]==null?"안 골랐어요":"고른 답 ("+L[st.ans[i]]+")")} · 정답 (${L[q.a]})<br>`+
-   (ok&&!gu?`💡 <b>스킬:</b> ${q.k}`:`<b>왜 틀리기 쉬운가:</b> ${q.e}<br>💡 <b>다음엔 이렇게:</b> ${q.k}`)+explain(q)+markHTML(i)+`</div>`}
+   (ok&&!gu?`💡 <b>스킬:</b> ${esc(q.k)}`:`<b>왜 틀리기 쉬운가:</b> ${esc(q.e)}<br>💡 <b>다음엔 이렇게:</b> ${esc(q.k)}`)+explain(q)+markHTML(i)+`</div>`}
   h+=`</div>`});
- m.innerHTML=h;m.classList.toggle("wmode",wordMode);$("#submitBtn").textContent=st.done?"다시 풀기":"결과 제출";upd()}
+ m.innerHTML=h;m.classList.toggle("wmode",wordMode);$("#submitBtn").textContent=st.view?"← 지금 풀이로":st.done?"다시 풀기 (새 회차)":"결과 제출";$("#resetBtn").textContent=st.view?"닫기":"처음부터";upd()}
 function upd(){$("#prog").textContent=Object.keys(st.ans).length+"/"+cur.qs.length}
 document.addEventListener("click",e=>{
  const sp=e.target.closest(".w");if(sp&&wordMode&&!(cur.sheet)){e.preventDefault();e.stopPropagation();const qi=+(sp.closest("[data-q]")?.dataset.q??sp.closest("[data-i]")?.dataset.i??-1);
@@ -461,11 +504,10 @@ document.addEventListener("click",e=>{
  else if(d.xi!=null&&!st.done){startTimer();const i=+d.xi,j=+d.xj;st.out[i]=st.out[i]||{};st.out[i][j]=!st.out[i][j];if(st.out[i][j]&&st.ans[i]===j)delete st.ans[i]}
  else if(d.g!=null&&!st.done){st.guess[d.g]=!st.guess[d.g]}
 
- else if(b.id==="submitBtn"){if(st.done){if(cur.sheet&&confirm("필기도 지울까요?")){ink={};saveInk();document.querySelectorAll("canvas.ink").forEach(k=>drawInk(+k.dataset.p))}localStorage.removeItem(key(cur.id));return load(cur.id)}
+ else if(b.id==="submitBtn"){if(st.view){return load(cur.id)}
+  if(st.done){archive(cur.id,st);if(cur.sheet&&confirm("필기도 지울까요?\n(취소를 누르면 필기는 남기고, 답안만 새 회차로 시작해요. 지난 답은 📈 최근 결과에 보관돼요)")){ink={};saveInk();document.querySelectorAll("canvas.ink").forEach(k=>drawInk(+k.dataset.p))}localStorage.removeItem(key(cur.id));return load(cur.id)}
   const left=cur.qs.length-Object.keys(st.ans).length;if(left&&!confirm(left+"문제를 안 골랐어요. 그래도 채점할까요?"))return;
-  st.end=Date.now();if(!st.start)st.start=st.end;st.done=true;save();
-  {const h=hist();h.push({id:cur.id+"_"+st.end,n:h.filter(r=>r.set===cur.id).length+1,set:cur.id,title:cur.title,score:nokey()?"채점 전":cur.qs.filter((q,i)=>st.ans[i]===q.a).length,total:cur.qs.length,time:fmt(st.end-st.start),date:st.end});localStorage.setItem("toeic_history",JSON.stringify(h))}
-  {const ms=memos();cur.qs.forEach((q,i)=>{if(q.m&&(st.ans[i]!==q.a||st.guess[i])){const k=cur.id+"_"+i,f=ms.find(x=>x.k===k);if(f){f.n++;f.date=st.end}else ms.push({k,m:q.m,n:1,date:st.end})}});localStorage.setItem("toeic_memo",JSON.stringify(ms))}render();const sm=document.querySelector(".sum");if(sm)scrollTo(0,sm.getBoundingClientRect().top+scrollY-$("header").offsetHeight-8);else scrollTo(0,0);return}
+  pauseNow(false);st.end=Date.now();if(!st.start)st.start=st.end;st.done=true;save();archive(cur.id,st);render();const sm=document.querySelector(".sum");if(sm)scrollTo(0,sm.getBoundingClientRect().top+scrollY-$("header").offsetHeight-8);else scrollTo(0,0);return}
  else if(b.id==="refreshBtn"||b.id==="refreshBtn2"){location.replace(location.pathname+"?v="+Date.now());return}
  else if(b.id==="wordBtn"){wordMode=!wordMode;b.classList.toggle("on",wordMode);render();return}
  else if(b.id==="vocBtn"||b.id==="goVoc"){showVoc=!showVoc||b.id==="goVoc";vflip=false;render();scrollTo(0,0);return}
@@ -476,21 +518,23 @@ document.addEventListener("click",e=>{
  else if(d.goto!=null){gotoPage(+d.goto);return}
  else if(b.id==="keyLoad"){$("#keyIn").click();return}
  else if(b.id==="pdfLoad"||b.id==="pdfChange"){$("#pdfIn").click();return}
- else if(b.id==="inkBtn"){inkOn=!inkOn;b.classList.toggle("on",inkOn);$("#viewer").classList.toggle("inking",inkOn);b.textContent=inkOn?"✏️ 필기 중":"✏️ 필기";return}
+ else if(b.id==="inkBtn"){inkOn=!inkOn;b.classList.toggle("on",inkOn);$("#viewer").classList.toggle("inking",inkOn);if(!inkOn&&fing){fing=false;$("#fingBtn").classList.remove("on");$("#viewer").classList.remove("fing")}b.textContent=inkOn?"✏️ 필기 중":"✏️ 필기";return}
  else if(d.tool!=null){tool={t:d.tool,c:d.color||""};document.querySelectorAll("[data-tool]").forEach(x=>x.classList.toggle("on",x===b));return}
- else if(b.id==="undoBtn"){const p=undoStack.pop();if(p!=null&&ink[p]&&ink[p].length){ink[p].pop();drawInk(p);saveInk()}return}
+ else if(b.id==="undoBtn"){const u=undoStack.pop();if(u){const a=ink[u.p]||(ink[u.p]=[]);if(u.add){const i=a.lastIndexOf(u.add);if(i>=0)a.splice(i,1)}else if(u.gone)a.push(...u.gone);drawInk(u.p);saveInk()}return}
  else if(b.id==="fingBtn"){fing=!fing;b.classList.toggle("on",fing);$("#viewer").classList.toggle("fing",fing);return}
  else if(b.id==="miniBtn"){const v=$("#viewer"),m=v.classList.toggle("mini");b.textContent=m?"🔼 PDF 펼치기":"🔽 접기";return}
  else if(b.id==="tallBtn"){const v=$("#viewer"),big=v.getBoundingClientRect().height<innerHeight*.6;setVH(big?innerHeight*.78:innerHeight*.46);return}
  else if(b.id==="zoomBtn"){const v=$("#viewer");v.classList.toggle("zoom");b.textContent=v.classList.contains("zoom")?"🔍 작게":"🔍 크게";return}
  else if(b.id==="memoBtn"){showMemo=!showMemo;render();scrollTo(0,0);return}
- else if(d.memo!=null){localStorage.setItem("toeic_memo",JSON.stringify(memos().filter(x=>x.k!==d.memo)));render();return}
+ else if(d.memo!=null){const g=memoGone();g[d.memo]=Date.now();localStorage.setItem("toeic_memogone",JSON.stringify(g));render();return}
  else if(b.id==="recBtn"){showRec=!showRec;render();scrollTo(0,0);return}
+ else if(d.vrid!=null){showRec=false;sel.value=d.vset;load(d.vset,d.vrid);scrollTo(0,0);return}
  else if(b.id==="expBtn"){exportData();return}
  else if(b.id==="impBtn"){$("#fileIn").click();return}
- else if(b.id==="resetBtn"){if(confirm("이 세트를 처음부터 다시 풀까요?")){if(cur.sheet&&confirm("필기도 지울까요?")){ink={};saveInk();document.querySelectorAll("canvas.ink").forEach(k=>drawInk(+k.dataset.p))}localStorage.removeItem(key(cur.id));load(cur.id)}return}
+ else if(b.id==="resetBtn"){if(st.view)return load(cur.id);if(confirm(st.done?"새 회차로 다시 풀까요? (지난 답은 📈 최근 결과에 보관돼요)":"지금 고른 답을 지우고 처음부터 풀까요?")){if(st.done)archive(cur.id,st);if(cur.sheet&&confirm("필기도 지울까요?\n(취소를 누르면 필기는 남아요)")){ink={};saveInk();document.querySelectorAll("canvas.ink").forEach(k=>drawInk(+k.dataset.p))}localStorage.removeItem(key(cur.id));load(cur.id)}return}
  else return;save();render()});
-setInterval(()=>{$("#timer").textContent="⏱ "+(st.start?fmt((st.end||Date.now())-st.start):"0:00")},500);
+setInterval(()=>{if(st)$("#timer").textContent=(st.pzAt&&!st.done?"⏸ ":"⏱ ")+fmt(elapsed(st))},500);
+$("#timer").style.cursor="pointer";$("#timer").title="눌러서 일시정지/계속";$("#timer").addEventListener("click",()=>{if(st&&!st.done)pauseNow(!st.pzAt)});
 const sel=$("#setSel");sel.innerHTML=SETS.map(s=>`<option value="${s.id}">${s.title}</option>`).join("");
 $("#keyIn").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;f.text().then(t=>{let d;try{d=JSON.parse(t)}catch(x){}if(applyKey(d)){idb("readwrite",st=>st.put(d,"ets_key")).catch(()=>{});alert("해설 파일을 넣었어요 ✅ 결과 제출하면 바로 채점돼요.");render()}else alert("해설 파일이 아니에요. ETS샘플_해설.json을 골라 주세요.")})};
 idb("readonly",st=>st.get("ets_key")).then(d=>{if(d&&applyKey(d))render()}).catch(()=>{});
@@ -498,5 +542,5 @@ $("#pdfIn").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)retur
 sel.addEventListener("change",()=>{if(cur.sheet&&!pdfDoc&&!pdfLoading)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{})});
 $("#fileIn").onchange=async e=>{const fs=[...e.target.files];e.target.value="";for(const f of fs)importText(await f.text())};
 sel.onchange=()=>load(sel.value);const last=localStorage.getItem("toeic_last")||SETS[0].id;sel.value=last;load(last);
-const APPV="2026-12-01d";$("#ver").textContent="v12-01d";fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!==APPV)$("#upd").style.display="block"}).catch(()=>{});if(cur.sheet)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{});
+const APPV="2026-12-02a";$("#ver").textContent="v12-02a";fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!==APPV)$("#upd").style.display="block"}).catch(()=>{});if(cur.sheet)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{});
 </script></body></html>
