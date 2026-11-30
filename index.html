@@ -308,7 +308,7 @@ Object.assign(GLOSS,{"participants":"참가자들","receive":"받다","weekdays"
 const L="ABCD";let cur,st,tick;
 const $=s=>document.querySelector(s),key=id=>"toeic_"+id;
 function load(id){cur=SETS.find(x=>x.id===id);localStorage.setItem("toeic_last",id);
- st=JSON.parse(localStorage.getItem(key(id))||"null")||{ans:{},out:{},guess:{},skill:{},start:null,end:null,done:false};if(!st.done&&!st.start){st.start=Date.now();save()}render()}
+ st=JSON.parse(localStorage.getItem(key(id))||"null")||{ans:{},out:{},guess:{},skill:{},start:null,end:null,done:false};if(!st.done&&!st.start){st.start=Date.now();localStorage.setItem(key(id),JSON.stringify(st))}render()}
 function save(){st.updated=Date.now();localStorage.setItem(key(cur.id),JSON.stringify(st))}
 const DAY=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5),IV=[0,1,2,4,7,15,30],NEWPERDAY=10;
 const words=()=>{try{const v=JSON.parse(localStorage.getItem("toeic_words")||"{}");return v&&typeof v==="object"&&!Array.isArray(v)?v:{}}catch(e){return{}}};
@@ -409,7 +409,8 @@ function importText(txt){let d;try{d=JSON.parse(txt)}catch(e){return alert("이 
   if(k==="toeic_memo"){if(!Array.isArray(inc))continue;const ms=memos();inc.forEach(r=>{if(!r||!r.k)return;const f=ms.find(x=>x.k===String(r.k));if(f){f.n=Math.max(f.n,+r.n||0)}else{ms.push({k:String(r.k),m:String(r.m),n:+r.n||1,date:+r.date||0});n++}});localStorage.setItem("toeic_memo",JSON.stringify(ms));continue}
   if(!SETS.some(x=>key(x.id)===k)||!inc||typeof inc!=="object")continue;
   let loc=null;try{loc=JSON.parse(localStorage.getItem(k)||"null")}catch(e){}
-  if((+inc.updated||0)>(loc&&+loc.updated||0)){localStorage.setItem(k,JSON.stringify(inc));n++}}
+  const sc=x=>!x?-1:(x.done?2:0)+(x.ans&&Object.keys(x.ans).length?1:0);
+  if(sc(inc)>sc(loc)||(sc(inc)===sc(loc)&&(+inc.updated||0)>(loc&&+loc.updated||0))){localStorage.setItem(k,JSON.stringify(inc));n++}}
  alert(n?"기록을 "+n+"개 합쳤어요 ✅":"이 기기 기록이 이미 더 최신이에요. 바뀐 게 없어요.");load(cur.id)}
 function startTimer(){if(!st.start){st.start=Date.now();save()}}
 function fmt(ms){const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
@@ -491,5 +492,5 @@ $("#pdfIn").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)retur
 sel.addEventListener("change",()=>{if(cur.sheet&&!pdfDoc&&!pdfLoading)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{})});
 $("#fileIn").onchange=async e=>{const fs=[...e.target.files];e.target.value="";for(const f of fs)importText(await f.text())};
 sel.onchange=()=>load(sel.value);const last=localStorage.getItem("toeic_last")||SETS[0].id;sel.value=last;load(last);
-const APPV="2026-12-01a";$("#ver").textContent="v12-01a";fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!==APPV)$("#upd").style.display="block"}).catch(()=>{});if(cur.sheet)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{});
+const APPV="2026-12-01b";$("#ver").textContent="v12-01b";fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!==APPV)$("#upd").style.display="block"}).catch(()=>{});if(cur.sheet)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{});
 </script></body></html>
