@@ -132,7 +132,7 @@ function exportData(){const data={app:"toeic30",v:1,saved:Date.now(),items:{}};
  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith("toeic_")&&k!=="toeic_lastExport")data.items[k]=localStorage.getItem(k)}
  const name="토익기록.json",blob=new Blob([JSON.stringify(data)],{type:"application/json"}),done=()=>{localStorage.setItem("toeic_lastExport",Date.now());render()};
  let f=null;try{f=new File([blob],name,{type:"application/json"})}catch(e){}
- if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:name}).then(done).catch(()=>{})}
+ if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).then(done).catch(()=>{})}
  else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();done()}}
 function importText(txt){let d;try{d=JSON.parse(txt)}catch(e){return alert("이 파일은 토익 기록 파일이 아니에요.")}
  if(!d||d.app!=="toeic30"||typeof d.items!=="object")return alert("이 파일은 토익 기록 파일이 아니에요.");
