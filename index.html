@@ -51,7 +51,7 @@ footer button{flex:1;font:inherit;font-weight:600;padding:13px;border-radius:12p
 </style></head><body>
 <header><h1 style="display:flex;justify-content:space-between;align-items:center"><span>토익 매일 30분 <span id="ver" style="font-size:11px;font-weight:400;color:var(--sub)"></span></span><button class="tb" id="refreshBtn" style="padding:3px 10px;font-size:13px;font-weight:400">🔄 새로고침</button></h1><div id="upd" style="display:none" class="today">✨ 앱이 새로워졌어요! <button class="tb" id="refreshBtn2" style="padding:2px 9px">🔄 지금 반영</button></div>
 <div class="row"><select id="setSel"></select><span id="timer">⏱ 0:00</span><span id="prog">0/0</span></div><div class="row tools2"><button class="tb" id="wordBtn">🔤 단어체크</button><button class="tb" id="vocBtn">📚 단어장</button><button class="tb" id="memoBtn">📒 암기장</button><button class="tb" id="recBtn">💾 기록옮기기</button></div></header>
-<input type="file" id="fileIn" style="display:none">
+<input type="file" id="fileIn" multiple style="display:none">
 <div id="viewer"><div id="vbar"><button class="tb" id="inkBtn">✏️ 필기</button><span class="inkt"><button class="tb on" data-tool="pen" data-color="#d62828">🔴 펜</button> <button class="tb" data-tool="pen" data-color="#1d4ed8">🔵 펜</button> <button class="tb" data-tool="hl" data-color="#ffd60a">🖍 형광펜</button> <button class="tb" data-tool="er">🧽 지우개</button> <button class="tb" id="undoBtn">↩︎</button> <button class="tb" id="fingBtn">☝️ 손가락으로도</button></span><button class="tb" id="zoomBtn">🔍 크게</button><button class="tb" id="pdfChange">📄 PDF 바꾸기</button><span id="vmsg" style="color:#fff;font-size:12px;align-self:center"></span></div><div id="pages"></div></div>
 <input type="file" id="keyIn" style="display:none">
 <input type="file" id="pdfIn" accept="application/pdf,.pdf" style="display:none">
@@ -386,7 +386,7 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const stamp=d=>{d=new Date(d);const p=n=>String(n).padStart(2,"0");return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"-"+p(d.getHours())+p(d.getMinutes())};
 const ds=d=>{d=new Date(d);return (d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
 function recHTML(){const h=hist().slice(-10).reverse(),le=localStorage.getItem("toeic_lastExport");
- return `<div class="rec"><b>💾 기기 바꿀 때 기록 옮기기</b><p class="help" style="margin:6px 0">파일은 <b>토익기록.json 하나</b>만 써요.<br>▶ <b>공부 시작할 때</b>: 📂 불러오기 → iCloud Drive의 <b>토익기록.json</b> 고르기<br>■ <b>공부 끝날 때</b>: 💾 저장 → "파일에 저장" → iCloud Drive → 같은 이름이 있다고 나오면 <b>"대치"</b> 누르기<br>⚠️ 순서가 중요해요: <b>불러오기 먼저, 저장은 나중</b>. 안 그러면 다른 기기 기록이 파일에서 빠져요.</p>
+ return `<div class="rec"><b>💾 기기 바꿀 때 기록 옮기기</b><p class="help" style="margin:6px 0">파일은 <b>토익기록.json 하나</b>만 써요.<br>▶ <b>공부 시작할 때</b>: 📂 불러오기 → iCloud Drive의 <b>토익기록.json</b> 고르기<br>■ <b>공부 끝날 때</b>: 💾 저장 → 공유 창에서 <b>"토익 기록 저장"</b> 단축어 누르기 (자동으로 덮어써요). 단축어가 없으면 "파일에 저장" → iCloud Drive → 토익<br>💡 <b>토익기록 2.json</b>처럼 숫자 붙은 파일이 생겼으면, 불러오기 때 <b>여러 개를 한꺼번에 골라도</b> 다 합쳐져요. 합친 뒤 저장하고 숫자 붙은 파일은 지워도 돼요<br>⚠️ 순서가 중요해요: <b>불러오기 먼저, 저장은 나중</b>. 안 그러면 다른 기기 기록이 파일에서 빠져요.</p>
  <div class="tools"><button class="tb" id="expBtn">💾 기록 저장</button><button class="tb" id="impBtn">📂 기록 불러오기</button></div>
  <p class="help" style="margin:8px 0 0">마지막 저장: ${le?ds(+le):"아직 없음"}</p>
  <b style="display:block;margin-top:10px">📈 최근 결과</b>${h.length?`<table>${h.map(r=>`<tr><td>${ds(r.date)}</td><td>${esc(r.title)}${r.n?` <span class="help">(${+r.n}회째${+r.n===1?"·첫 풀이":""})</span>`:""}</td><td>${esc(r.score)}/${+r.total}</td><td>${esc(r.time)}</td></tr>`).join("")}</table>`:`<p class="help">아직 채점한 기록이 없어요.</p>`}</div>`}
@@ -398,7 +398,7 @@ function exportData(){const data={app:"toeic30",v:1,saved:Date.now(),items:{}};
  else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();done()}}
 function importText(txt){let d;try{d=JSON.parse(txt)}catch(e){return alert("이 파일은 토익 기록 파일이 아니에요.")}
  if(!d||d.app!=="toeic30"||typeof d.items!=="object")return alert("이 파일은 토익 기록 파일이 아니에요.");
- if(!confirm(ds(d.saved||0)+"에 저장한 기록을 합칠까요?\n문제마다 더 최근에 푼 기록이 남아요."))return;
+ 
  let n=0;for(const [k,v] of Object.entries(d.items)){if(typeof k!=="string"||!k.startsWith("toeic_")||typeof v!=="string")continue;
   if(k==="toeic_last"||k==="toeic_lastExport")continue;
   let inc;try{inc=JSON.parse(v)}catch(e){continue}
@@ -487,7 +487,7 @@ $("#keyIn").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)retur
 idb("readonly",st=>st.get("ets_key")).then(d=>{if(d&&applyKey(d))render()}).catch(()=>{});
 $("#pdfIn").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;f.arrayBuffer().then(buf=>{idb("readwrite",st=>st.put(buf,"ets_pdf")).catch(()=>{});openPdf(buf)})};
 sel.addEventListener("change",()=>{if(cur.sheet&&!pdfDoc&&!pdfLoading)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{})});
-$("#fileIn").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(importText);e.target.value=""};
+$("#fileIn").onchange=async e=>{const fs=[...e.target.files];e.target.value="";for(const f of fs)importText(await f.text())};
 sel.onchange=()=>load(sel.value);const last=localStorage.getItem("toeic_last")||SETS[0].id;sel.value=last;load(last);
-const APPV="2026-11-30d";$("#ver").textContent="v11-30d";fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!==APPV)$("#upd").style.display="block"}).catch(()=>{});if(cur.sheet)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{});
+const APPV="2026-11-30e";$("#ver").textContent="v11-30e";fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!==APPV)$("#upd").style.display="block"}).catch(()=>{});if(cur.sheet)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{});
 </script></body></html>
