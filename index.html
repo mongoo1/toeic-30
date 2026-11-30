@@ -47,6 +47,7 @@ footer button{flex:1;font:inherit;font-weight:600;padding:13px;border-radius:12p
 .inkt{display:none}#viewer.inking .inkt{display:inline-block}#vbar .tb{padding:4px 10px;font-size:13px}
 .w{border-radius:3px}.wmode .w{cursor:pointer;border-bottom:1px dotted #aaa}.w.mk{background:#ffd6e0;border-bottom:2px solid #e0457b}
 .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px 16px;text-align:center;margin-bottom:12px}.card .big{font-size:30px;font-weight:700;margin:6px 0}
+.pick.speaking{border-color:#f59e0b!important;background:#fff4d6!important;box-shadow:0 0 0 3px #fde68a}.stem.speaking{background:#fff4d6;border-radius:8px}
 .today{background:#eef6ff;border:1px solid #cfe2ff;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px}
 .help{font-size:13px;color:var(--sub);margin:0 0 10px}
 </style></head><body>
@@ -377,8 +378,16 @@ let wordMode=false,showVoc=false,vq=null,vflip=false;
 function wz(t){return esc(t).replace(/[A-Za-z][A-Za-z'’-]*/g,m=>`<span class="w${mk(m)?" mk":""}" data-w="${m}">${m}</span>`)}
 function mk(m){return !!(st&&st.mk&&st.mk[m.toLowerCase()])}
 function sentenceOf(q,word){const src=(q.p||"")+" "+q.s;const ss=src.split(/(?<=[.?!])\s+/);return (ss.find(x=>new RegExp("\\b"+word+"\\b","i").test(x))||q.s).trim()}
-function playQ(q){try{speechSynthesis.cancel();const vs=speechSynthesis.getVoices().filter(v=>/^en[-_](US|GB|AU|CA)/i.test(v.lang));const v1=vs[0],v2=vs.find(v=>v!==v1)||v1;
- const seq=[[q.s,v1,1],["",null,0]].concat(q.o.map((o,j)=>[L[j]+". "+o,v2,1]));seq.forEach(([t,v])=>{const u=new SpeechSynthesisUtterance(t||" . ");u.lang=v?v.lang:"en-US";if(v)u.voice=v;u.rate=.92;speechSynthesis.speak(u)})}catch(e){alert("이 기기에서 음성을 재생할 수 없어요.")}}
+let playTok=0;
+function stopPlay(){playTok++;try{speechSynthesis.cancel()}catch(e){}document.querySelectorAll(".pick.speaking,.stem.speaking").forEach(x=>x.classList.remove("speaking"));const sb=document.getElementById("stopPlay");if(sb)sb.remove()}
+function playQ(q,qi){stopPlay();const tok=playTok;let vs=[];try{vs=speechSynthesis.getVoices().filter(v=>/^en[-_](US|GB|AU|CA)/i.test(v.lang))}catch(e){}
+ const v1=vs[0],v2=vs.find(v=>v!==v1&&v.lang!==v1.lang)||vs.find(v=>v!==v1)||v1;
+ const steps=[{t:q.s,v:v1,hl:"stem",after:1300}];q.o.forEach((o,j)=>{steps.push({t:L[j]+".",v:v1,hl:j,after:350,rate:.8});steps.push({t:o,v:v2,hl:j,after:j<q.o.length-1?1100:300})});
+ const mark=hl=>{const qEl=document.querySelector(`[data-play="${qi}"]`),box=qEl?qEl.closest(".q"):null;if(!box)return;
+  if(!document.getElementById("stopPlay")){const b=document.createElement("button");b.className="tb";b.id="stopPlay";b.textContent="⏹ 멈춤";b.style.marginLeft="6px";qEl.after(b)}box.querySelectorAll(".speaking").forEach(x=>x.classList.remove("speaking"));if(hl==="stem")box.querySelector(".stem")?.classList.add("speaking");else box.querySelector(`[data-i="${qi}"][data-j="${hl}"]`)?.classList.add("speaking")};
+ const run=k=>{if(tok!==playTok)return;if(k>=steps.length){stopPlay();return}const S=steps[k];mark(S.hl);let doneF=false;const next=()=>{if(doneF)return;doneF=true;setTimeout(()=>run(k+1),S.after)};
+  try{const u=new SpeechSynthesisUtterance(S.t);u.lang=S.v?S.v.lang:"en-US";if(S.v)u.voice=S.v;u.rate=S.rate||.92;u.onend=next;u.onerror=next;speechSynthesis.speak(u);setTimeout(next,1500+S.t.length*110)}catch(e){next()}};
+ run(0)}
 function speak(t){try{const u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 function vocHTML(){addCore();const v=words(),due=dueList(),mine=Object.values(v).filter(x=>x.mine),core=Object.values(v).filter(x=>x.core);
  let h=`<div class="rec"><b>📚 단어장</b> <span class="help">· 오늘 외울 카드 <b>${due.length}</b>장 · 내가 체크한 단어 ${mine.length}개 · 필수 단어 ${core.length}/${VOCAB.length}개 시작</span>`;
@@ -542,8 +551,9 @@ document.addEventListener("click",e=>{
  else if(b.id==="vocBtn"||b.id==="goVoc"){showVoc=!showVoc||b.id==="goVoc";vflip=false;render();scrollTo(0,0);return}
  else if(b.id==="vflipBtn"){vflip=true;render();return}
  else if(d.open!=null){sel.value=d.open;load(d.open);scrollTo(0,0);return}
+ else if(b.id==="stopPlay"){stopPlay();return}
  else if(d.say!=null){speak(d.say);return}
- else if(d.play!=null){const i=+d.play;playQ(cur.qs[i]);if(!st.done){st.plays=st.plays||{};st.plays[i]=(st.plays[i]||0)+1;save();render()}return}
+ else if(d.play!=null){const i=+d.play;if(!st.done){st.plays=st.plays||{};st.plays[i]=(st.plays[i]||0)+1;save();const hs=b.parentNode.querySelector(".help");if(hs)hs.textContent="들은 횟수 "+st.plays[i]+"번 · 실전은 1번!"}playQ(cur.qs[i],i);return}
  else if(d.vk!=null){const v=words(),x=v[vq];if(x){if(d.vk==="1"){x.box=Math.min(x.box+1,IV.length-1);x.due=DAY()+IV[x.box]}else{x.box=0;x.due=DAY()}x.upd=Date.now();saveWords(v)}
   const due=dueList();if(d.vk==="0"&&due.length>1){const i=due.indexOf(vq);vq=due[(i+1)%due.length]}else vq=null;vflip=false;render();return}
  else if(d.goto!=null){gotoPage(+d.goto);return}
@@ -573,5 +583,5 @@ $("#pdfIn").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)retur
 sel.addEventListener("change",()=>{if(cur.sheet&&!pdfDoc&&!pdfLoading)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{})});
 $("#fileIn").onchange=async e=>{const fs=[...e.target.files];e.target.value="";for(const f of fs)importText(await f.text())};
 sel.onchange=()=>load(sel.value);const last=localStorage.getItem("toeic_last")||SETS[0].id;sel.value=last;load(last);
-const APPV="2026-12-02c";$("#ver").textContent="v12-02c";fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!==APPV)$("#upd").style.display="block"}).catch(()=>{});if(cur.sheet)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{});
+const APPV="2026-12-02d";$("#ver").textContent="v12-02d";fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!==APPV)$("#upd").style.display="block"}).catch(()=>{});if(cur.sheet)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{});
 </script></body></html>
