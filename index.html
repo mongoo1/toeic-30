@@ -490,18 +490,19 @@ function advice(S){const out=[],cs=Object.entries(S.cats).filter(([c,x])=>x.n>=5
  if(S.streak===0)out.push("📅 오늘은 아직 공부 기록이 없어요. 바쁜 날은 단어 카드 5분만이라도 해서 연속 기록을 지키세요.");else if(S.streak>=3)out.push(`🔥 ${S.streak}일 연속 공부 중! 이 흐름이 6월 점수를 만들어요.`);
  if(S.vDue>20)out.push(`📚 밀린 단어 카드가 ${S.vDue}장이에요. 오늘은 새 문제보다 카드부터 줄이세요.`);
  return out}
-function estimate(upTo){const A=atts();let lcN=0,lcOk=0,aiN=0,aiOk=0,etN=0,etOk=0;
- for(const S of SETS){if(S.sheet&&!S.keyed)continue;const f=Object.values(A[S.id]||{}).filter(a=>!upTo||a.end<=upTo).sort((a,b)=>a.end-b.end)[0];if(!f)continue;
+function estimate(upTo,fromT){const A=atts();let lcN=0,lcOk=0,aiN=0,aiOk=0,etN=0,etOk=0;
+ for(const S of SETS){if(S.sheet&&!S.keyed)continue;const f=Object.values(A[S.id]||{}).filter(a=>(!upTo||a.end<=upTo)&&(!fromT||a.end>=fromT)).sort((a,b)=>a.end-b.end)[0];if(!f)continue;
   S.qs.forEach((q,i)=>{const x=f.ans?f.ans[i]:undefined;if(x==null)return;const r=x===q.a&&!(f.guess&&f.guess[i]);if(S.lc){lcN++;if(r)lcOk++}else if(S.sheet){etN++;if(r)etOk++}else{aiN++;if(r)aiOk++}})}
  if(!lcN&&!aiN&&!etN)return null;const sc=p=>Math.round(5+490*Math.max(0,Math.min(1,p)));
  const rcP=etN&&aiN?(etOk/etN*0.6+aiOk/aiN*0.85*0.4):etN?etOk/etN:aiN?aiOk/aiN*0.85:null;const lcP=lcN?lcOk/lcN*0.8:null;
  const rc=rcP==null?null:sc(rcP),lc=lcP==null?null:sc(lcP);const n=lcN+aiN+etN;const half=n<60?90:n<150?70:50;
  return {lc,rc,total:lc!=null&&rc!=null?lc+rc:null,half,lcN,rcN:aiN+etN,etN}}
 function svgEst(pts){const w=340,H=170,pl=30,pb=22,ch=H-pb-10,y=v=>10+ch*(1-(v-300)/(990-300));const xs=k=>pl+8+k*((w-pl-24)/Math.max(1,pts.length-1));
- const band=`<rect x="${pl}" y="${y(800)}" width="${w-pl}" height="${y(750)-y(800)}" fill="#e9f6ee"/><text x="${w-4}" y="${y(800)-3}" font-size="10" fill="#1f8a4c" text-anchor="end">목표 750~800</text>`;
+ const band=`<rect x="${pl}" y="${y(800)}" width="${w-pl}" height="${y(750)-y(800)}" fill="#e9f6ee"/><text x="${pl+4}" y="${y(800)-3}" font-size="10" fill="#1f8a4c">목표 750~800</text>`;
  const g=[300,500,700,900].map(v=>`<line x1="${pl}" x2="${w}" y1="${y(v)}" y2="${y(v)}" stroke="#e4e2dc"/><text x="0" y="${y(v)+4}" font-size="10" fill="#6e6e73">${v}</text>`).join("");
- const ok=pts.filter(p=>p.v!=null);const line=ok.length>1?`<polyline fill="none" stroke="#2f5bea" stroke-width="2" points="${pts.map((p,k)=>p.v==null?"":xs(k)+","+y(p.v)).filter(Boolean).join(" ")}"/>`:"";
- const dots=pts.map((p,k)=>p.v==null?"":`<g><title>${p.x}: 약 ${p.v}점 (±${p.h})</title><line x1="${xs(k)}" x2="${xs(k)}" y1="${y(Math.min(990,p.v+p.h))}" y2="${y(Math.max(300,p.v-p.h))}" stroke="#9db3f5" stroke-width="2"/><circle cx="${xs(k)}" cy="${y(p.v)}" r="5" fill="#2f5bea" stroke="#fff" stroke-width="2"/></g>`).join("");
+ const ok=pts.filter(p=>p.v!=null);const line=ok.length>1?`<polyline fill="none" stroke="#2f5bea" stroke-width="2" points="${pts.map((p,k)=>p.v==null?"":xs(k)+","+y(Math.max(300,Math.min(990,p.v)))).filter(Boolean).join(" ")}"/>`:"";
+ const cl=v=>Math.max(300,Math.min(990,v));
+ const dots=pts.map((p,k)=>(p.dv==null?"":`<g><title>${p.x} 그날 문제만: 약 ${p.dv}점</title><circle cx="${xs(k)}" cy="${y(cl(p.dv))}" r="6" fill="#b9c8f7" stroke="#fff" stroke-width="2"/></g>`)+(p.v==null?"":`<g><title>${p.x} 그날까지 누적: 약 ${p.v}점 (±${p.h})</title><circle cx="${xs(k)}" cy="${y(cl(p.v))}" r="4.5" fill="#2f5bea" stroke="#fff" stroke-width="2"/></g>`)).join("");
  const lab=pts.map((p,k)=>(pts.length-1-k)%3===0?`<text x="${xs(k)}" y="${H-6}" font-size="10" fill="#6e6e73" text-anchor="middle">${p.x.slice(5).replace("-","/")}</text>`:"").join("");
  return `<svg viewBox="0 0 ${w} ${H}" width="100%" role="img" aria-label="예상 점수 변화">${band}${g}${line}${dots}${lab}</svg>`}
 function dashHTML(){const S=stats(),acc=S.qn?Math.round(100*S.ok/S.qn):0,E=estimate();
@@ -512,7 +513,9 @@ function dashHTML(){const S=stats(),acc=S.qn?Math.round(100*S.ok/S.qn):0,E=estim
  <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">${tile(S.streak+"일","🔥 연속 공부")+tile(Math.round(S.mins)+"분","⏱ 총 문제 풀이")+tile(S.qn+"개","✏️ 푼 문제(첫 풀이)")+tile(acc+"%","🎯 정답률(찍은 것 제외)")+tile(S.vLearned+"/"+S.vTotal,"📚 외운 단어")+tile(S.vMine+"개","🔤 내가 체크한 단어")}</div>
 ${E?`<b style="display:block;margin-top:10px">🎯 지금 예상 점수 <span class="help">(대략적인 범위 · 첫 풀이 기준)</span></b>
  <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">${tile(E.total!=null?`${Math.max(10,E.total-Math.round(E.half*1.4))}~${Math.min(990,E.total+Math.round(E.half*1.4))}`:"—","총점 (LC+RC)")+tile(E.lc!=null?`${Math.max(5,E.lc-E.half)}~${Math.min(495,E.lc+E.half)}`:"—","🎧 LC")+tile(E.rc!=null?`${Math.max(5,E.rc-E.half)}~${Math.min(495,E.rc+E.half)}`:"—","📖 RC")}</div>
- ${svgEst([...Array(14)].map((_,k)=>{const d=dstr(Date.now()-(13-k)*864e5),e=S.days[d]?estimate(new Date(d+"T23:59:59").getTime()):null;return {x:d,v:e&&e.total!=null?e.total:null,h:e?Math.round(e.half*1.4):0}}))}
+ <div class="help" style="display:flex;gap:12px;margin:4px 0"><span>● <span style="color:#9db3f5">연한 점</span> = 그날 푼 문제만</span><span><span style="color:#2f5bea">●─</span> 파란 선 = 그날까지 누적(실력 흐름)</span></div>
+ ${svgEst([...Array(14)].map((_,k)=>{const d=dstr(Date.now()-(13-k)*864e5);if(!S.days[d])return {x:d,v:null,dv:null,h:0};const e=estimate(new Date(d+"T23:59:59").getTime()),de=estimate(new Date(d+"T23:59:59").getTime(),new Date(d+"T00:00:00").getTime());
+  const tot=x=>x?(x.total!=null?x.total:null):null;return {x:d,v:tot(e),dv:tot(de),h:e?Math.round(e.half*1.4):0}}))}
  <p class="help" style="margin:4px 0 0">⚠️ <b>믿을 만한 정도: 낮음.</b> AI가 만든 문제는 실제보다 쉬울 수 있어서 낮춰서 계산했고(RC ×0.85, 듣기 Part 2만 있어서 ×0.8), ETS 공식 샘플 결과가 있으면 더 크게 반영해요. 푼 문제가 많아질수록 범위가 좁아져요. 진짜 점수는 3~4월 실제 시험으로 확인해요.${E.lcN<30?" 듣기는 아직 Part 2만 "+E.lcN+"문제라 특히 불확실해요.":""}</p>`:""}
  <b style="display:block;margin-top:10px">🎯 유형별 정답률 <span class="help">(첫 풀이 기준, 찍어서 맞힌 건 제외 · 오른쪽 작은 숫자 = 문제 수)</span></b>${items.length?svgBarsH(items):`<p class="help">아직 기록이 없어요.</p>`}
  <b style="display:block;margin-top:10px">📅 최근 14일 문제 풀이 시간 (분)</b>${svgCols(last.map(d=>({x:d,v:S.days[d]?Math.round(S.days[d].min):0})),"분")}
@@ -710,5 +713,5 @@ $("#pdfIn").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)retur
 sel.addEventListener("change",()=>{if(cur.sheet&&!pdfDoc&&!pdfLoading)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{})});
 $("#fileIn").onchange=async e=>{const fs=[...e.target.files];e.target.value="";for(const f of fs)importText(await f.text())};
 sel.onchange=()=>load(sel.value);const last=localStorage.getItem("toeic_last")||SETS[0].id;sel.value=last;load(last);
-const APPV="2026-12-01i";$("#ver").textContent="v12-01i";fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!==APPV)$("#upd").style.display="block"}).catch(()=>{});if(cur.sheet)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{});
+const APPV="2026-12-01j";$("#ver").textContent="v12-01j";fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!==APPV)$("#upd").style.display="block"}).catch(()=>{});if(cur.sheet)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{});
 </script></body></html>
