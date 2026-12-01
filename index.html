@@ -52,7 +52,7 @@ footer button{flex:1;font:inherit;font-weight:600;padding:13px;border-radius:12p
 .help{font-size:13px;color:var(--sub);margin:0 0 10px}
 </style></head><body>
 <header><h1 style="display:flex;justify-content:space-between;align-items:center"><span>토익 매일 30분 <span id="ver" style="font-size:11px;font-weight:400;color:var(--sub)"></span></span><button class="tb" id="refreshBtn" style="padding:3px 10px;font-size:13px;font-weight:400">🔄 새로고침</button></h1><div id="upd" style="display:none" class="today">✨ 앱이 새로워졌어요! <button class="tb" id="refreshBtn2" style="padding:2px 9px">🔄 지금 반영</button></div>
-<div class="row"><select id="setSel"></select><span id="timer">⏱ 0:00</span><span id="prog">0/0</span></div><div class="row tools2"><button class="tb" id="wordBtn">🔤 단어체크</button><button class="tb" id="vocBtn">📚 단어장</button><button class="tb" id="memoBtn">📒 암기장</button><button class="tb" id="hExp">💾 저장</button><button class="tb" id="hImp">📂 불러오기</button><button class="tb" id="recBtn">📈 결과</button></div></header>
+<div class="row"><select id="setSel"></select><span id="timer">⏱ 0:00</span><span id="prog">0/0</span></div><div class="row tools2"><button class="tb" id="dashBtn">📊 대시보드</button><button class="tb" id="wordBtn">🔤 단어체크</button><button class="tb" id="vocBtn">📚 단어장</button><button class="tb" id="memoBtn">📒 암기장</button><button class="tb" id="hExp">💾 저장</button><button class="tb" id="hImp">📂 불러오기</button><button class="tb" id="recBtn">📈 결과</button></div></header>
 <input type="file" id="fileIn" multiple style="display:none">
 <div id="vwrap"><div id="viewer"><div id="vbar"><button class="tb" id="miniBtn">🔽 접기</button><button class="tb" id="tallBtn">↕ 높이</button><button class="tb" id="inkBtn">✏️ 필기</button><span class="inkt"><button class="tb on" data-tool="pen" data-color="#d62828">🔴 펜</button> <button class="tb" data-tool="pen" data-color="#1d4ed8">🔵 펜</button> <button class="tb" data-tool="hl" data-color="#ffd60a">🖍 형광펜</button> <button class="tb" data-tool="er">🧽 지우개</button> <button class="tb" id="undoBtn">↩︎</button> <button class="tb" id="fingBtn">☝️ 손가락으로도</button></span><button class="tb" id="zoomBtn">🔍 크게</button><button class="tb" id="pdfChange">📄 PDF 바꾸기</button><span id="vmsg" style="color:#fff;font-size:12px;align-self:center"></span></div><div id="pages"></div></div><div id="vgrip">위아래로 끌어서 높이 조절</div></div>
 <input type="file" id="keyIn" style="display:none">
@@ -438,7 +438,46 @@ function applyKey(d){if(!d||d.app!=="toeic30-key"||!Array.isArray(d.items))retur
  const byN={};for(const it of d.items){if(!it||typeof it!=="object")return false;const n=+it.n;if(!S.qs.some(q=>q.n===n)||byN[n]||!Number.isInteger(it.a)||it.a<0||it.a>3)return false;byN[n]=it}
  if(Object.keys(byN).length!==S.qs.length)return false;
  S.qs.forEach(q=>{const it=byN[q.n];q.a=it.a;for(const f of ["e","k","c","tr","m"])q[f]=String(it[f]||"")});S.keyed=true;return true}
-let showRec=false,showMemo=false,pdfDoc=null,pdfLoading=false,pageOf={},groupPage={};
+const COACH={date:"12/1",text:"공식 샘플 RC에서 Part 7 단일 지문은 10개 중 7개로 강했지만, Part 5·6 빈칸은 9개 중 2개였어요. 지금 점수를 가장 싸게 올리는 곳은 '빈칸 앞뒤만 보고 품사 자리 정하기'예요(내 추측, 확신도 65%). 이번 주는 Part 5를 매일 10문제씩, 한 문제 30초 안에 푸는 연습을 해요. 듣기는 아직 기록이 적어서 판단하지 않을게요(근거 부족). 공부가 끝나면 💾 저장 후 저에게 '오늘 끝'이라고 알려 주세요. 기록을 보고 다음 날 문제를 맞춰 드려요."};
+const dstr=t=>{const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+function catOf(S,q){if(S.lc)return "🎧 LC Part 2";const t=q.t||"";if(/Part 7/.test(t))return "📖 Part 7 독해";if(/Part 6/.test(t))return "Part 6 빈칸";if(/Part 5/.test(t))return "Part 5 (공식 샘플)";
+ if(/수동태|동사 형태/.test(t))return "동사 형태·수동태";if(/관계|대명사/.test(t))return "관계사·대명사";if(/어휘|상관/.test(t))return "어휘·짝꿍";if(/전치사|접속사|until|by|Given|Once/i.test(t))return "전치사·접속사";if(/품사|자리/.test(t))return "품사 자리";return t}
+function stats(){const A=atts(),cats={},days={},firsts=[];let qn=0,ok=0,gu=0,un=0,mins=0;
+ for(const S of SETS){if(S.sheet&&!S.keyed)continue;const list=Object.values(A[S.id]||{}).sort((a,b)=>a.end-b.end);
+  list.forEach((a,j)=>{const m=Math.max(0,a.end-a.start-(a.pz||0))/6e4;mins+=m;const dk=dstr(a.end);days[dk]=days[dk]||{min:0,q:0,ok:0};days[dk].min+=m;
+   S.qs.forEach((q,i)=>{const x=a.ans?a.ans[i]:undefined;if(x==null){if(j===0)un++;return}const right=x===q.a;days[dk].q++;if(right)days[dk].ok++;
+    if(j===0){qn++;if(right&&!(a.guess&&a.guess[i]))ok++;if(a.guess&&a.guess[i])gu++;const c=catOf(S,q);cats[c]=cats[c]||{n:0,ok:0};cats[c].n++;if(right&&!(a.guess&&a.guess[i]))cats[c].ok++}})})}
+ const vlog=JSON.parse(localStorage.getItem("toeic_vlog")||"{}");for(const [dk,n] of Object.entries(vlog)){days[dk]=days[dk]||{min:0,q:0,ok:0};days[dk].v=n}
+ let streak=0;for(let k=0;k<400;k++){const dk=dstr(Date.now()-k*864e5);if(days[dk]){streak++}else if(k>0)break}
+ const W=words(),wl=Object.values(W);return {cats,days,qn,ok,gu,un,mins,streak,vTotal:wl.length,vLearned:wl.filter(x=>x.box>=2).length,vMine:wl.filter(x=>x.mine).length,vDue:dueList().length}}
+function svgBarsH(items){const rh=34,w=340,lw=118,H=items.length*rh+6;return `<svg viewBox="0 0 ${w} ${H}" width="100%" role="img" aria-label="유형별 정답률">${items.map((it,k)=>{const y=k*rh+6,bw=Math.max(4,(w-lw-58)*it.v/100);
+  return `<g><title>${esc(it.label)}: ${it.v}% (${it.ok}/${it.n}문제)</title><text x="0" y="${y+15}" font-size="12" fill="#1d1d1f">${esc(it.label)}</text><rect x="${lw}" y="${y+2}" width="${w-lw-58}" height="18" rx="4" fill="#eceae4"/><rect x="${lw}" y="${y+2}" width="${bw}" height="18" rx="4" fill="#2f5bea"/><text x="${w-52}" y="${y+15}" font-size="12" fill="#1d1d1f">${it.v}%</text><text x="${w-22}" y="${y+15}" font-size="10" fill="#6e6e73">${it.n}</text></g>`}).join("")}</svg>`}
+function svgCols(pts,unit,max){const w=340,H=150,pl=28,pb=22,ch=H-pb-8,sl=(w-pl-14)/pts.length,bw=Math.min(20,sl-4);max=max||Math.max(1,...pts.map(p=>p.v));
+ const g=[0,.5,1].map(f=>`<line x1="${pl}" x2="${w}" y1="${8+ch*(1-f)}" y2="${8+ch*(1-f)}" stroke="#e4e2dc"/><text x="0" y="${12+ch*(1-f)}" font-size="10" fill="#6e6e73">${Math.round(max*f)}</text>`).join("");
+ return `<svg viewBox="0 0 ${w} ${H}" width="100%" role="img">${g}${pts.map((p,k)=>{const x=pl+4+k*sl,h=p.v?Math.max(3,ch*p.v/max):0;
+  return `<g><title>${p.x}: ${p.v==null?"기록 없음":Math.round(p.v)+unit}</title><rect x="${x}" y="${8+ch-h}" width="${bw}" height="${h}" rx="3" fill="#2f5bea"/><rect x="${x-2}" y="8" width="${bw+4}" height="${ch}" fill="transparent"/>${(pts.length-1-k)%3===0?`<text x="${x+bw/2}" y="${H-6}" font-size="10" fill="#6e6e73" text-anchor="middle">${p.x.slice(5).replace("-","/")}</text>`:""}</g>`}).join("")}</svg>`}
+function advice(S){const out=[],cs=Object.entries(S.cats).filter(([c,x])=>x.n>=5).map(([c,x])=>[c,Math.round(100*x.ok/x.n),x.n]).sort((a,b)=>a[1]-b[1]);
+ const tips={"품사 자리":"빈칸 앞뒤 두 단어만 보고 '명사·형용사·부사·동사' 중 어느 자리인지 먼저 정하세요. 해석은 그다음이에요.","전치사·접속사":"빈칸 뒤에 '주어+동사'가 있으면 접속사, 명사뿐이면 전치사. 이것만 지켜도 반은 풀려요.","동사 형태·수동태":"주어가 스스로 하는지(능동), 당하는지(수동) 먼저 보세요.","관계사·대명사":"빈칸 뒤 문장에서 무엇이 빠졌는지(주어? 목적어? 누구의?) 찾으세요.","어휘·짝꿍":"단어 하나가 아니라 짝꿍(develop an understanding)으로 외우세요. 📒 암기장을 하루 한 번 보세요.","🎧 LC Part 2":"질문 첫 단어(의문사)만은 꼭 잡고, 질문 단어를 그대로 반복하는 보기는 먼저 지우세요.","📖 Part 7 독해":"질문을 먼저 읽고, 질문의 핵심 단어를 지문에서 찾아 그 문장만 읽으세요.","Part 5 (공식 샘플)":"공식 문제는 함정이 더 정교해요. 앱의 Part 5 오답 해설의 '공식'을 암기장에서 반복하세요.","Part 6 빈칸":"Part 6는 앞뒤 문장 흐름(추가·반대·이유)부터 보세요."};
+ if(!S.qn)return ["아직 채점한 문제가 없어요. 오늘 할 일부터 시작해 보세요!"];
+ if(cs.length){const [c,v,n]=cs[0];out.push(`🔴 <b>가장 약한 곳: ${esc(c)}</b> (정답률 ${v}%, ${n}문제) — ${tips[c]||"이 유형 오답 해설을 다시 보세요."}`)}
+ if(cs.length>1){const [c,v]=cs[cs.length-1];out.push(`🟢 <b>강한 곳: ${esc(c)}</b> (${v}%) — 유지만 하고 시간은 약한 곳에 더 쓰세요.`)}
+ const gr=S.qn?Math.round(100*S.gu/S.qn):0;if(gr>=20)out.push(`🤔 찍은 문제가 ${gr}%예요. 찍어서 맞힌 건 실력으로 치지 않았어요. 찍은 문제 해설을 꼭 다시 보세요.`);
+ if(S.un>=5)out.push(`⏱ 안 푼 문제가 ${S.un}개 있어요. 실전에서는 모르는 문제도 찍고 넘어가야 해요. 시간을 재며 끝까지 가는 연습을 해요.`);
+ if(S.streak===0)out.push("📅 오늘은 아직 공부 기록이 없어요. 바쁜 날은 단어 카드 5분만이라도 해서 연속 기록을 지키세요.");else if(S.streak>=3)out.push(`🔥 ${S.streak}일 연속 공부 중! 이 흐름이 6월 점수를 만들어요.`);
+ if(S.vDue>20)out.push(`📚 밀린 단어 카드가 ${S.vDue}장이에요. 오늘은 새 문제보다 카드부터 줄이세요.`);
+ return out}
+function dashHTML(){const S=stats(),acc=S.qn?Math.round(100*S.ok/S.qn):0;
+ const items=Object.entries(S.cats).map(([c,x])=>({label:c,n:x.n,ok:x.ok,v:Math.round(100*x.ok/x.n)})).sort((a,b)=>a.v-b.v);
+ const last=[...Array(14)].map((_,k)=>dstr(Date.now()-(13-k)*864e5));
+ const tile=(big,small)=>`<div style="flex:1;min-width:92px;background:#f6f5f2;border-radius:10px;padding:8px"><div style="font-size:22px;font-weight:700">${big}</div><div class="help">${small}</div></div>`;
+ return `<div class="rec"><b>📊 대시보드</b>
+ <div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">${tile(S.streak+"일","🔥 연속 공부")+tile(Math.round(S.mins)+"분","⏱ 총 문제 풀이")+tile(S.qn+"개","✏️ 푼 문제(첫 풀이)")+tile(acc+"%","🎯 정답률(찍은 것 제외)")+tile(S.vLearned+"/"+S.vTotal,"📚 외운 단어")+tile(S.vMine+"개","🔤 내가 체크한 단어")}</div>
+ <b style="display:block;margin-top:10px">🎯 유형별 정답률 <span class="help">(첫 풀이 기준, 찍어서 맞힌 건 제외 · 오른쪽 작은 숫자 = 문제 수)</span></b>${items.length?svgBarsH(items):`<p class="help">아직 기록이 없어요.</p>`}
+ <b style="display:block;margin-top:10px">📅 최근 14일 문제 풀이 시간 (분)</b>${svgCols(last.map(d=>({x:d,v:S.days[d]?Math.round(S.days[d].min):0})),"분")}
+ <b style="display:block;margin-top:10px">📈 최근 14일 정답률 (%)</b>${svgCols(last.map(d=>({x:d,v:S.days[d]&&S.days[d].q?Math.round(100*S.days[d].ok/S.days[d].q):0})),"%",100)}
+ <b style="display:block;margin-top:12px">👩‍🏫 강사 제언 <span class="help">(앱이 기록으로 자동 분석)</span></b>${advice(S).map(t=>`<div class="memo" style="background:#eef6ff;margin-top:6px">${t}</div>`).join("")}
+ <b style="display:block;margin-top:12px">💬 Claude 강사 코멘트 <span class="help">(${COACH.date}, 기록을 직접 읽고 씀)</span></b><div class="memo" style="margin-top:6px">${esc(COACH.text)}</div></div>`}
+let showDash=false,showRec=false,showMemo=false,pdfDoc=null,pdfLoading=false,pageOf={},groupPage={};
 const idb=(mode,fn)=>new Promise((ok,no)=>{const r=indexedDB.open("toeic",1);r.onupgradeneeded=()=>r.result.createObjectStore("files");r.onerror=()=>no(r.error);r.onsuccess=()=>{const tx=r.result.transaction("files",mode),q=fn(tx.objectStore("files"));tx.oncomplete=()=>ok(q&&q.result);tx.onerror=()=>no(tx.error)}});
 async function openPdf(buf){pdfLoading=true;$("#vmsg").textContent="PDF 여는 중…";
  try{const pdfjs=await import("./vendor/pdf.min.mjs");pdfjs.GlobalWorkerOptions.workerSrc="./vendor/pdf.worker.min.mjs";
@@ -521,6 +560,7 @@ function importText(txt){let d;try{d=JSON.parse(txt)}catch(e){return alert("이 
   if(k==="toeic_words"){if(!inc||typeof inc!=="object"||Array.isArray(inc))continue;const v=words();for(const [wk,x] of Object.entries(inc)){if(!x||typeof x!=="object")continue;const L0=v[wk],better=!L0||(+x.upd||0)>(+L0.upd||0)||((+x.upd||0)===(+L0.upd||0)&&(+x.box||0)>(+L0.box||0));if(better){v[wk]={w:String(x.w||wk),p:String(x.p||""),m:String(x.m||""),ex:String(x.ex||""),exk:String(x.exk||""),sent:String(x.sent||""),box:Math.max(0,Math.min(6,+x.box||0)),due:+x.due||0,mine:x.mine||(L0&&L0.mine)?1:0,core:x.core||(L0&&L0.core)?1:0,add:+x.add||(L0&&L0.add)||0,upd:+x.upd||0};n++}}saveWords(v);continue}
   if(k==="toeic_memo"){if(!Array.isArray(inc))continue;const ms=memos();inc.forEach(r=>{if(!r||!r.k)return;const f=ms.find(x=>x.k===String(r.k));if(f){f.n=Math.max(f.n,+r.n||0)}else{ms.push({k:String(r.k),m:String(r.m),n:+r.n||1,date:+r.date||0});n++}});localStorage.setItem("toeic_memo",JSON.stringify(ms));continue}
   if(k==="toeic_att"){if(!inc||typeof inc!=="object"||Array.isArray(inc))continue;const A=atts();for(const S of SETS){const src=inc[S.id];if(!src||typeof src!=="object")continue;A[S.id]=A[S.id]||{};for(const [r,a] of Object.entries(src)){const c=cleanState(S,a);if(c&&!A[S.id][r]){A[S.id][r]=Object.assign(c,{rid:r});n++}}}saveAtts(A);continue}
+  if(k==="toeic_vlog"){if(!inc||typeof inc!=="object")continue;const vl=JSON.parse(localStorage.getItem("toeic_vlog")||"{}");for(const [dk,c] of Object.entries(inc))if(/^\d{4}-\d\d-\d\d$/.test(dk)&&+c>(vl[dk]||0))vl[dk]=+c;localStorage.setItem("toeic_vlog",JSON.stringify(vl));continue}
   if(k==="toeic_day"){const dv=+inc;if(dv>(+localStorage.getItem("toeic_day")||1)&&dv<=DAYS.length){localStorage.setItem("toeic_day",String(dv));n++}continue}
   if(k==="toeic_memogone"){if(!inc||typeof inc!=="object")continue;const g=memoGone();for(const [mk2,t] of Object.entries(inc))if(+t>(g[mk2]||0))g[mk2]=+t;localStorage.setItem("toeic_memogone",JSON.stringify(g));continue}
   const S=SETS.find(x=>key(x.id)===k);if(!S)continue;const ci=cleanState(S,inc);if(!ci)continue;
@@ -540,6 +580,7 @@ function render(){const m=$("#main");let h=`<div class="note">${cur.note}</div><
  if(cur.sheet&&cur.keyed)h=`<div class="today">✅ 해설 파일 들어 있음 — 결과 제출하면 바로 채점·해설이 나와요.</div>`+h;
  if(cur.sheet&&!cur.keyed&&!st.done)h=`<div class="rec"><b>❌ 해설 파일 없음</b><p class="help" style="margin:6px 0">파일 앱의 <b>iCloud Drive → 토익 → ETS샘플_해설.json</b>을 한 번 골라 주세요. 그러면 결과 제출 때 앱에서 바로 채점하고 해설을 보여줘요. (이 파일도 기기 안에만 있어요)</p><div class="tools"><button class="tb" id="keyLoad">📂 해설 파일 불러오기</button></div></div>`+h;
  $("#vwrap").classList.toggle("on",!!(cur.sheet&&pdfDoc));$("#vwrap").style.top=$("header").offsetHeight+"px";
+ if(showDash)h=dashHTML()+h;
  if(showVoc)h=vocHTML()+h;
  else{addCore();const n=dueList().length;const A0=atts(),dn=id=>Object.keys(A0[id]||{}).length>0,DY=DAYS[curDay()-1],TD=DY.sets,allDone=TD.every(([id])=>dn(id)),hasNext=!!DAYS[curDay()];
  h=`<div class="today">📅 <b>오늘 할 일 (${DY.label})</b><br>① 📚 단어 카드 <b>${n}</b>장 ${n?`<button class="tb" id="goVoc" style="padding:2px 9px">시작</button>`:"✅"}<br>${TD.map(([id,nm],k)=>`${["②","③"][k]} ${nm} 10문제 ${dn(id)?"✅":`<button class="tb" data-open="${id}" style="padding:2px 9px">열기</button>`}`).join("<br>")}<br><span class="help">문제는 결과 제출 → 해설로 복습</span><br>${allDone?`🎉 <b>오늘 과제 끝!</b> `:""}<button class="tb${allDone?" main":""}" id="nextDay" style="padding:4px 12px;margin-top:4px;${allDone?"background:var(--pick);color:#fff":""}">▶ 새로운 학습 시작${hasNext?` (${DAYS[curDay()].label})`:""}</button>${wordMode?`<br>🔤 <b>단어 체크 중</b>: 모르는 단어를 누르면 분홍색으로 표시되고 단어장에 들어가요.`:""}</div>`+h}
@@ -582,6 +623,7 @@ document.addEventListener("click",e=>{
   const left=cur.qs.length-Object.keys(st.ans).length;if(left&&!confirm(left+"문제를 안 골랐어요. 그래도 채점할까요?"))return;
   pauseNow(false);st.end=Date.now();if(!st.start)st.start=st.end;st.done=true;save();archive(cur.id,st);render();const sm=document.querySelector(".sum");if(sm)scrollTo(0,sm.getBoundingClientRect().top+scrollY-$("header").offsetHeight-8);else scrollTo(0,0);return}
  else if(b.id==="refreshBtn"||b.id==="refreshBtn2"){location.replace(location.pathname+"?v="+Date.now());return}
+ else if(b.id==="dashBtn"){showDash=!showDash;b.classList.toggle("on",showDash);render();scrollTo(0,0);return}
  else if(b.id==="wordBtn"){wordMode=!wordMode;b.classList.toggle("on",wordMode);render();return}
  else if(b.id==="vocBtn"||b.id==="goVoc"){showVoc=!showVoc||b.id==="goVoc";vflip=false;render();scrollTo(0,0);return}
  else if(b.id==="vflipBtn"){vflip=true;render();return}
@@ -593,7 +635,7 @@ document.addEventListener("click",e=>{
  else if(b.id==="stopPlay"){stopPlay();return}
  else if(d.say!=null){speak(d.say);return}
  else if(d.play!=null){const i=+d.play;if(!st.done){st.plays=st.plays||{};st.plays[i]=(st.plays[i]||0)+1;save();const hs=b.parentNode.querySelector(".help");if(hs)hs.textContent="들은 횟수 "+st.plays[i]+"번 · 실전은 1번!"}playQ(cur.qs[i],i);return}
- else if(d.vk!=null){const v=words(),x=v[vq];if(x){if(d.vk==="1"){x.box=Math.min(x.box+1,IV.length-1);x.due=DAY()+IV[x.box]}else{x.box=0;x.due=DAY()}x.upd=Date.now();saveWords(v)}
+ else if(d.vk!=null){const v=words(),x=v[vq];if(x){if(d.vk==="1"){x.box=Math.min(x.box+1,IV.length-1);x.due=DAY()+IV[x.box]}else{x.box=0;x.due=DAY()}x.upd=Date.now();saveWords(v);const vl=JSON.parse(localStorage.getItem("toeic_vlog")||"{}"),dk=dstr(Date.now());vl[dk]=(vl[dk]||0)+1;localStorage.setItem("toeic_vlog",JSON.stringify(vl))}
   const due=dueList();if(d.vk==="0"&&due.length>1){const i=due.indexOf(vq);vq=due[(i+1)%due.length]}else vq=null;vflip=false;render();return}
  else if(d.goto!=null){gotoPage(+d.goto);return}
  else if(b.id==="keyLoad"){$("#keyIn").click();return}
@@ -624,5 +666,5 @@ $("#pdfIn").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)retur
 sel.addEventListener("change",()=>{if(cur.sheet&&!pdfDoc&&!pdfLoading)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{})});
 $("#fileIn").onchange=async e=>{const fs=[...e.target.files];e.target.value="";for(const f of fs)importText(await f.text())};
 sel.onchange=()=>load(sel.value);const last=localStorage.getItem("toeic_last")||SETS[0].id;sel.value=last;load(last);
-const APPV="2026-12-01g";$("#ver").textContent="v12-01g";fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!==APPV)$("#upd").style.display="block"}).catch(()=>{});if(cur.sheet)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{});
+const APPV="2026-12-01h";$("#ver").textContent="v12-01h";fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!==APPV)$("#upd").style.display="block"}).catch(()=>{});if(cur.sheet)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{});
 </script></body></html>
