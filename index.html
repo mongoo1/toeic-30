@@ -404,7 +404,7 @@ function wz(t){return esc(t).replace(/[A-Za-z][A-Za-z'’-]*/g,m=>`<span class="
 function mk(m){return !!(st&&st.mk&&st.mk[m.toLowerCase()])}
 function sentenceOf(q,word){const src=(q.p||"")+" "+q.s;const ss=src.split(/(?<=[.?!])\s+/);return (ss.find(x=>new RegExp("\\b"+word+"\\b","i").test(x))||q.s).trim()}
 let playTok=0;
-function stopPlay(){playTok++;try{speechSynthesis.cancel()}catch(e){}document.querySelectorAll(".pick.speaking,.stem.speaking").forEach(x=>x.classList.remove("speaking"));const sb=document.getElementById("stopPlay");if(sb)sb.remove()}
+let stopWasBusy=false;function stopPlay(){playTok++;try{if(speechSynthesis.speaking||speechSynthesis.pending){stopWasBusy=true;speechSynthesis.cancel()}}catch(e){}document.querySelectorAll(".pick.speaking,.stem.speaking").forEach(x=>x.classList.remove("speaking"));const sb=document.getElementById("stopPlay");if(sb)sb.remove()}
 const ACC=[["US","🇺🇸 미국"],["GB","🇬🇧 영국"],["AU","🇦🇺 호주"],["CA","🇨🇦 캐나다"],["IE","🇮🇪 아일랜드"],["NZ","🇳🇿 뉴질랜드"]];
 let VOX={};function loadVox(){try{const all=speechSynthesis.getVoices();VOX={};ACC.forEach(([c])=>{const vs=all.filter(v=>new RegExp("^en[-_]"+c+"$","i").test(v.lang));if(vs.length)VOX[c]=vs})}catch(e){}}
 try{loadVox();speechSynthesis.addEventListener("voiceschanged",loadVox)}catch(e){}
@@ -417,9 +417,11 @@ function playQ(q,qi){stopPlay();const tok=playTok;const [v1,v2,n1,n2]=pickAcc(qi
  const mark=hl=>{const qEl=document.querySelector(`[data-play="${qi}"]`),box=qEl?qEl.closest(".q"):null;if(!box)return;
   if(!document.getElementById("stopPlay")){const b=document.createElement("button");b.className="tb";b.id="stopPlay";b.textContent="⏹ 멈춤";b.style.marginLeft="6px";qEl.after(b)}box.querySelectorAll(".speaking").forEach(x=>x.classList.remove("speaking"));if(hl==="stem")box.querySelector(".stem")?.classList.add("speaking");else box.querySelector(`[data-i="${qi}"][data-j="${hl}"]`)?.classList.add("speaking")};
  const run=k=>{if(tok!==playTok)return;if(k>=steps.length){stopPlay();return}const S=steps[k];mark(S.hl);let doneF=false;const next=()=>{if(doneF)return;doneF=true;setTimeout(()=>run(k+1),S.after)};
-  try{const u=new SpeechSynthesisUtterance(S.t);u.lang=S.v?S.v.lang:"en-US";if(S.v)u.voice=S.v;u.rate=S.rate||.92;u.onend=next;u.onerror=next;speechSynthesis.speak(u);setTimeout(next,1500+S.t.length*110)}catch(e){next()}};
- run(0)}
-function speak(t){try{const u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+  try{const u=new SpeechSynthesisUtterance(S.t);const vv=S.v||enVoice();if(vv){u.voice=vv;u.lang=vv.lang}else u.lang="en-US";u.rate=S.rate||.92;u.volume=1;u.onend=next;u.onerror=next;speechSynthesis.speak(u);setTimeout(next,1500+S.t.length*110)}catch(e){next()}};
+ const w=stopWasBusy;stopWasBusy=false;if(w)setTimeout(()=>run(0),150);else run(0)}
+function enVoice(){if(!Object.keys(VOX).length)loadVox();const v=(VOX.US&&VOX.US[0])||Object.values(VOX).flat()[0];if(v)return v;try{return speechSynthesis.getVoices().find(x=>/^en/i.test(x.lang))||null}catch(e){return null}}
+function sayNow(u){const go=()=>{try{speechSynthesis.speak(u)}catch(e){}};let busy=false;try{busy=speechSynthesis.speaking||speechSynthesis.pending}catch(e){}if(busy){try{speechSynthesis.cancel()}catch(e){}setTimeout(go,150)}else go()}
+function speak(t){try{stopPlay();const u=new SpeechSynthesisUtterance(t);const v=enVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang="en-US";u.rate=.9;u.volume=1;const w=stopWasBusy;stopWasBusy=false;if(w)setTimeout(()=>sayNow(u),150);else sayNow(u)}catch(e){alert("이 기기에서 음성을 재생할 수 없어요.")}}
 function vocHTML(){addCore();const v=words(),due=dueList(),mine=Object.values(v).filter(x=>x.mine),core=Object.values(v).filter(x=>x.core);
  let h=`<div class="rec"><b>📚 단어장</b> <span class="help">· 오늘 외울 카드 <b>${due.length}</b>장 · 내가 체크한 단어 ${mine.length}개 · 필수 단어 ${core.length}/${VOCAB.length}개 시작</span>`;
  if(!due.length)h+=`<p>🎉 오늘 단어 공부 끝! 내일 새 단어가 나와요.</p>`;
@@ -622,5 +624,5 @@ $("#pdfIn").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)retur
 sel.addEventListener("change",()=>{if(cur.sheet&&!pdfDoc&&!pdfLoading)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{})});
 $("#fileIn").onchange=async e=>{const fs=[...e.target.files];e.target.value="";for(const f of fs)importText(await f.text())};
 sel.onchange=()=>load(sel.value);const last=localStorage.getItem("toeic_last")||SETS[0].id;sel.value=last;load(last);
-const APPV="2026-12-02f";$("#ver").textContent="v12-02f";fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!==APPV)$("#upd").style.display="block"}).catch(()=>{});if(cur.sheet)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{});
+const APPV="2026-12-01g";$("#ver").textContent="v12-01g";fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!==APPV)$("#upd").style.display="block"}).catch(()=>{});if(cur.sheet)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{});
 </script></body></html>
