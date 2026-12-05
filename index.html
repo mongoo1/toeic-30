@@ -1150,16 +1150,22 @@ function playTalk(q,qi){stopPlay();const tok=playTok;const key=cur.id+"_t"+qi;
  const b0=document.querySelector(`[data-talk="${qi}"]`);if(b0&&!document.getElementById("stopPlay")){const bb=document.createElement("button");bb.className="tb";bb.id="stopPlay";bb.textContent="⏹ 멈춤";bb.style.marginLeft="6px";b0.after(bb)}
  stopWasBusy=false;try{const u0=new SpeechSynthesisUtterance(" ");u0.volume=0;speechSynthesis.speak(u0)}catch(e){}setTimeout(()=>{if(tok===playTok)run(0)},500)}
 function speak(t){try{stopPlay();const u=new SpeechSynthesisUtterance(t);const v=enVoice();if(v){u.voice=v;u.lang=v.lang}else u.lang="en-US";u.rate=.9;u.volume=1;const w=stopWasBusy;stopWasBusy=false;if(w)setTimeout(()=>sayNow(u),150);else sayNow(u)}catch(e){alert("이 기기에서 음성을 재생할 수 없어요.")}}
+const POSN={"동":"동사","명":"명사","형":"형용사","부":"부사","구":"표현(여러 단어)","전":"전치사","접":"접속사"},POSC={"동":"#2f5bea","명":"#1f8a4c","형":"#d97706","부":"#7c3aed","구":"#6e6e73","전":"#0e7490","접":"#be185d"};
+function posGuess(w){let m=(meaning(w)||"").replace(/\([^)]*\)/g,"").split(/[,;]/)[0].trim();if(!m)return "";if(/^[A-Za-z ]+$/.test(m))return "";
+ if(/(하다|되다|시키다|받다|주다|오다|가다|내다|지다|이다|있다|없다|다)$/.test(m))return "동";if(/(히|게|이|로|도록)$/.test(m)&&!/(이|로)$/.test(m.slice(-1)+"x"))return "부";if(/(히|게)$/.test(m))return "부";
+ if(/(한|운|은|는|적인|의|된|있는|없는|같은|난|인)$/.test(m))return "형";return "명"}
+function posInfo(x){const v=VMAP[(x.w||"").toLowerCase()];const p=(x.p||(v&&v.p)||"").trim();if(p)return p;const g=posGuess(x.w);return g?g+"?":""}
+function posChip(p){if(!p)return `<span class="help">품사: —</span>`;const guess=p.endsWith("?");p=p.replace("?","");return p.split("/").map(k=>`<span style="display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;color:#fff;background:${POSC[k]||"#6e6e73"}">${esc(POSN[k]||k)}${guess?" (추정)":""}</span>`).join(" ")}
 function vocHTML(){addCore();const v=words(),due=dueList(),mine=Object.values(v).filter(x=>x.mine),core=Object.values(v).filter(x=>x.core);
  let h=`<div class="rec"><b>📚 단어장</b> <span class="help">하루 새 단어 ${[5,10,15,20].map(n=>`<button class="tb${n===NEWPERDAY?" on":""}" data-newper="${n}" style="padding:1px 8px">${n}</button>`).join("")}</span> <span class="help">· 오늘 외울 카드 <b>${due.length}</b>장 · 내가 체크한 단어 ${mine.length}개 · 필수 단어 ${core.length}/${VOCAB.length}개 시작</span>`;
  if(!due.length)h+=`<p>🎉 오늘 단어 공부 끝! 내일 새 단어가 나와요.</p>`;
  else{const k=vq&&due.includes(vq)?vq:due[0];vq=k;const x=v[k];
-  h+=`<div class="card"><div class="help">${x.mine?"🔤 내가 체크한 단어":"⭐ 꼭 외울 단어"}${VMAP[(x.w||"").toLowerCase()]&&VMAP[x.w.toLowerCase()].t?" · 🏷 "+esc(VMAP[x.w.toLowerCase()].t):""} · ${x.box?x.box+"단계":"새 단어"}</div><div class="big">${esc(x.w)}</div><button class="tb" data-say="${esc(x.w)}">🔊 발음</button>`;
-  if(vflip)h+=`<p style="font-size:20px;margin:12px 0 6px"><b>${esc(x.m||meaning(x.w)||"뜻이 아직 없어요")}</b> <span class="help">${esc(x.p||"")}</span></p>${x.ex?`<p style="margin:4px 0">${esc(x.ex)} <button class="tb" data-say="${esc(x.ex)}" style="padding:2px 8px">🔊</button></p><p class="help">${esc(x.exk||"")}</p>`:""}${x.sent?`<p class="help">📍 내가 본 문장: ${esc(x.sent)}</p>`:""}
+  h+=`<div class="card"><div class="help">${x.mine?"🔤 내가 체크한 단어":"⭐ 꼭 외울 단어"}${VMAP[(x.w||"").toLowerCase()]&&VMAP[x.w.toLowerCase()].t?" · 🏷 "+esc(VMAP[x.w.toLowerCase()].t):""} · ${x.box?x.box+"단계":"새 단어"}</div><div class="big">${esc(x.w)}</div><div style="margin:2px 0 8px">${posChip(posInfo(x))}</div><button class="tb" data-say="${esc(x.w)}">🔊 발음</button>`;
+  if(vflip)h+=`<p style="font-size:20px;margin:12px 0 6px"><b>${esc(x.m||meaning(x.w)||"뜻이 아직 없어요")}</b></p>${x.ex?`<p style="margin:4px 0">${esc(x.ex)} <button class="tb" data-say="${esc(x.ex)}" style="padding:2px 8px">🔊</button></p><p class="help">${esc(x.exk||"")}</p>`:""}${x.sent?`<p class="help">📍 내가 본 문장: ${esc(x.sent)}</p>`:""}
    <div class="tools" style="justify-content:center"><button class="tb" data-vk="0">😵 몰라요</button><button class="tb" data-vk="1">🙂 알아요</button></div>`;
   else h+=`<div class="tools" style="justify-content:center;margin-top:12px"><button class="tb" id="vflipBtn">👀 뜻 보기</button></div>`;
   h+=`</div>`}
- if(mine.length)h+=`<b>🔤 내가 체크한 단어</b><table>${mine.sort((a,b)=>b.upd-a.upd).map(x=>`<tr><td>${esc(x.w)}</td><td>${esc(x.m||meaning(x.w)||"뜻이 아직 없어요")}</td><td class="help">${x.box}단계</td></tr>`).join("")}</table>`;
+ if(mine.length)h+=`<b>🔤 내가 체크한 단어</b><table>${mine.sort((a,b)=>b.upd-a.upd).map(x=>`<tr><td>${esc(x.w)}</td><td>${posChip(posInfo(x))}</td><td>${esc(x.m||meaning(x.w)||"뜻이 아직 없어요")}</td><td class="help">${x.box}단계</td></tr>`).join("")}</table>`;
  return h+`</div>`}
 const nokey=()=>cur&&cur.sheet&&!cur.keyed;
 function applyKey(d){if(!d||d.app!=="toeic30-key"||!Array.isArray(d.items))return false;const S=SETS.find(x=>x.id===d.set);if(!S||!S.sheet)return false;
@@ -1423,5 +1429,5 @@ $("#pdfIn").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)retur
 sel.addEventListener("change",()=>{if(cur.sheet&&!pdfDoc&&!pdfLoading)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{})});
 $("#fileIn").onchange=async e=>{const fs=[...e.target.files];e.target.value="";for(const f of fs)importText(await f.text())};
 sel.onchange=()=>load(sel.value);const last=localStorage.getItem("toeic_last")||SETS[0].id;sel.value=last;load(last);
-const APPV="2026-12-05b";$("#ver").textContent="v12-05b";fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!==APPV)$("#upd").style.display="block"}).catch(()=>{});if(cur.sheet)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{});
+const APPV="2026-12-05d";$("#ver").textContent="v12-05d";fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!==APPV)$("#upd").style.display="block"}).catch(()=>{});if(cur.sheet)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{});
 </script></body></html>
