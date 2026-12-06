@@ -1158,7 +1158,7 @@ function addCore(){const v=words(),d=DAY();let n=Object.values(v).filter(x=>x.co
  if(ch)saveWords(v)}
 const dueList=()=>{const v=words(),d=DAY();return Object.entries(v).filter(([k,x])=>x.due<=d).sort((a,b)=>(b[1].mine||0)-(a[1].mine||0)||a[1].box-b[1].box).map(([k])=>k)};
 let wordMode=false,showVoc=false,vq=null,vflip=false;
-function wz(t){return esc(t).replace(/[A-Za-z][A-Za-z'’-]*/g,m=>`<span class="w${mk(m)?" mk":""}" data-w="${m}">${m}</span>`)}
+function wz(t){return esc(t).replace(/&#?\w+;|[A-Za-z][A-Za-z'’-]*/g,m=>m[0]==="&"?m:`<span class="w${mk(m)?" mk":""}" data-w="${m}">${m}</span>`)}
 function mk(m){return !!(st&&st.mk&&st.mk[m.toLowerCase()])}
 function sentenceOf(q,word){const src=(q.p||"")+" "+q.s;const ss=src.split(/(?<=[.?!])\s+/);return (ss.find(x=>new RegExp("\\b"+word+"\\b","i").test(x))||q.s).trim()}
 let playTok=0;
@@ -1477,5 +1477,5 @@ $("#pdfIn").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)retur
 sel.addEventListener("change",()=>{if(cur.sheet&&!pdfDoc&&!pdfLoading)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{})});
 $("#fileIn").onchange=async e=>{const fs=[...e.target.files];e.target.value="";for(const f of fs)importText(await f.text())};
 sel.onchange=()=>load(sel.value);const last=localStorage.getItem("toeic_last")||SETS[0].id;sel.value=last;load(last);
-const APPV="2026-12-06a";$("#ver").textContent="v12-06a";fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!==APPV)$("#upd").style.display="block"}).catch(()=>{});if(cur.sheet)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{});
+const APPV="2026-12-06b";$("#ver").textContent="v12-06b";fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!==APPV)$("#upd").style.display="block"}).catch(()=>{});if(cur.sheet)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{});
 </script></body></html>
