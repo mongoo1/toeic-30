@@ -50,7 +50,7 @@ footer button{flex:1;font:inherit;font-weight:600;padding:13px;border-radius:12p
 .pick.speaking{border-color:#f59e0b!important;background:#fff4d6!important;box-shadow:0 0 0 3px #fde68a}.stem.speaking{background:#fff4d6;border-radius:8px}
 .today{background:#eef6ff;border:1px solid #cfe2ff;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px}
 .help{font-size:13px;color:var(--sub);margin:0 0 10px}
-</style></head><body>
+.sent{cursor:pointer;border-radius:5px;padding:1px 2px}.sent:active,.sent.speaking{background:#fff1b8}</style></head><body>
 <header><h1 style="display:flex;justify-content:space-between;align-items:center"><span>토익 매일 30분 <span id="ver" style="font-size:11px;font-weight:400;color:var(--sub)"></span></span><button class="tb" id="refreshBtn" style="padding:3px 10px;font-size:13px;font-weight:400">🔄 새로고침</button></h1><div id="upd" style="display:none" class="today">✨ 앱이 새로워졌어요! <button class="tb" id="refreshBtn2" style="padding:2px 9px">🔄 지금 반영</button></div>
 <div class="row"><select id="setSel"></select><span id="timer">⏱ 0:00</span><span id="prog">0/0</span></div><div class="row tools2"><button class="tb" id="dashBtn">📊 대시보드</button><button class="tb" id="wordBtn">🔤 단어체크</button><button class="tb" id="vocBtn">📚 단어장</button><button class="tb" id="memoBtn">📒 암기장</button><button class="tb" id="hExp">💾 저장</button><button class="tb" id="hImp">📂 불러오기</button><button class="tb" id="recBtn">📈 결과</button></div></header>
 <input type="file" id="fileIn" multiple style="display:none">
@@ -1370,8 +1370,16 @@ const MALE=/\b(alex|daniel|aaron|arthur|gordon|tom|evan|nathan|oliver|lee|rishi|
 const sexOf=v=>!v?"":MALE.test(v.name)?"M":FEMALE.test(v.name)?"F":"";
 function pickSex(sex,avoid){if(!Object.keys(VOX).length)loadVox();const all=Object.values(VOX).flat().filter(v=>sexOf(v)===sex&&v!==avoid);if(!all.length)return null;const top=Math.max(...all.map(vqual)),best=all.filter(v=>vqual(v)===top);return best[Math.floor(Math.random()*best.length)]}
 const TALKV={};
-function playTalk(q,qi){stopPlay();const tok=playTok;const key=cur.id+"_t"+qi;
- if(!TALKV[key]){let m=pickSex("M"),w=pickSex("F",m);if(!m||!w){const [v1,v2]=pickAcc(qi+100);m=m||v1;w=w||(v2!==m?v2:null)||v1}TALKV[key]=[m,w,pickSex("M",m),pickSex("F",w)]}
+function talkVoices(qi){const key=cur.id+"_t"+qi;if(!TALKV[key]){let m=pickSex("M"),w=pickSex("F",m);if(!m||!w){const [v1,v2]=pickAcc(qi+100);m=m||v1;w=w||(v2!==m?v2:null)||v1}TALKV[key]=[m,w,pickSex("M",m),pickSex("F",w)]}return TALKV[key]}
+function talkLineSplit(p){return p.split("\n").filter(x=>x.trim()).map(line=>{const mm=line.match(/^(M|W|M2|W2):\s*(.*)$/);return {sp:mm?mm[1]:"",t:mm?mm[2]:line,sents:(mm?mm[2]:line).split(/(?<=[.?!])(?<!\b(?:Mr|Ms|Mrs|Dr|St|Jr)\.)\s+(?=[A-Z0-9"'])/)}})}
+function talkLines(q,qi){const NM={M:"🧔 남자",W:"👩 여자",M2:"🧔 남자2",W2:"👩 여자2"};return talkLineSplit(q.p).map((L,li)=>`<div style="margin:4px 0">${L.sp?`<b>${NM[L.sp]}:</b> `:""}${L.sents.map((t,k)=>`<span class="sent" data-sent="${qi}|${li}|${k}">🔈${wz(t)}</span>`).join(" ")}</div>`).join("")}
+function playSent(qi,li,k,el){stopPlay();const q=cur.qs[qi];const L=talkLineSplit(q.p)[li];if(!L)return;const t=L.sents[k];const [vm,vw,vm2,vw2]=talkVoices(qi);const sp=L.sp||"W",who=sp[0];
+ const same=!vm||!vw||vm===vw||sexOf(vm)===sexOf(vw)&&sexOf(vm)!=="";const v2=sp==="M2"?vm2:sp==="W2"?vw2:null;const v=v2||(who==="W"?vw:vm)||enVoice();
+ document.querySelectorAll(".sent.speaking").forEach(x=>x.classList.remove("speaking"));if(el)el.classList.add("speaking");
+ try{const u=new SpeechSynthesisUtterance(t);if(v){u.voice=v;u.lang=v.lang}else u.lang="en-US";u.pitch=same?(who==="W"?1.15:0.85)*(sp.length>1&&!v2?0.88:1):(sp.length>1&&!v2?0.85:1);u.rate=1;u.volume=1;
+  const off=()=>{if(el)el.classList.remove("speaking")};u.onend=off;u.onerror=off;sayNow(u)}catch(e){alert("이 기기에서 음성을 재생할 수 없어요.")}}
+document.addEventListener("click",e=>{const se=e.target.closest(".sent");if(!se||wordMode)return;e.preventDefault();const [qi,li,k]=se.dataset.sent.split("|").map(Number);playSent(qi,li,k,se)});
+function playTalk(q,qi){stopPlay();const tok=playTok;const key=cur.id+"_t"+qi;talkVoices(qi);
  const [vm,vw,vm2,vw2]=TALKV[key],same=!vm||!vw||vm===vw||sexOf(vm)===sexOf(vw)&&sexOf(vm)!=="";
  const flag=v=>{if(!v)return "";const c=(v.lang.split(/[-_]/)[1]||"").toUpperCase();const f=ACC.find(x=>x[0]===c);return f?f[1].split(" ")[0]:""};
  const lab=document.querySelector(`[data-talk="${qi}"]`)?.parentNode.querySelector(".acc");
@@ -1590,7 +1598,7 @@ function render(){const m=$("#main");let h=`<div class="note">${cur.note}</div><
  cur.qs.forEach((q,i)=>{if(cur.sheet&&q.g){}else if(q.g)h+=`<p style="margin:14px 2px 4px;font-weight:700">${cur.lc34?"🎧":"📄"} ${esc(st.done?q.g:q.g.split("·")[0].trim())}</p>`;
   if(q.vis)h+=`<div class="passage" style="font-family:ui-monospace,Menlo,monospace;font-size:13px">${esc(q.vis)}</div>`;
   if(q.p){if(cur.lc34&&!st.done)h+=`<div class="passage"><button class="tb" data-talk="${i}" style="font-size:16px;padding:8px 16px">▶ ${/Part 4/.test(cur.title)?"담화":"대화"} 듣기</button> <span class="acc help"></span><br><span class="help">문제와 보기를 먼저 읽고 들으세요. 대본은 채점 뒤에 보여요.</span></div>`;
-   else h+=`<div class="passage" data-q="${i}">${cur.lc34?`<button class="tb" data-talk="${i}" style="padding:2px 9px">🔊 다시 듣기</button> <span class="acc help"></span><br>`:""}${wz(q.p)}</div>${st.done&&q.ptr?`<div class="passage" style="background:#f6f5f2">🇰🇷 <b>해석</b><br>${esc(q.ptr)}</div>`:""}`}
+   else h+=`<div class="passage" data-q="${i}">${cur.lc34?`<button class="tb" data-talk="${i}" style="padding:2px 9px">🔊 다시 듣기</button> <span class="acc help"></span> <span class="help">· 🔈 문장을 누르면 그 문장만 다시 들려요</span><br>`:""}${cur.lc34?talkLines(q,i):wz(q.p)}</div>${st.done&&q.ptr?`<div class="passage" style="background:#f6f5f2">🇰🇷 <b>해석</b><br>${esc(q.ptr)}</div>`:""}`}
   if(cur.sheet&&q.g)h+=`<p style="margin:14px 2px 4px;font-weight:700">📄 ${q.g} ${pdfDoc&&groupPage[q.n]?`<button class="tb" data-goto="${groupPage[q.n]}" style="padding:3px 9px">지문 보기</button>`:""}</p>`;
   h+=`<div class="q"><div class="top"><span class="num">${cur.sheet?q.n:i+1}.</span><span class="tag">${cur.sheet&&pdfDoc&&pageOf[q.n]?`<button class="tb" data-goto="${pageOf[q.n]}" style="padding:3px 9px">📄 문제 보기</button> `:""}${st.done||cur.sheet?q.t:""}</span></div>${cur.sheet?"":cur.lc&&!st.done?`<p class="stem"><button class="tb" data-play="${i}" style="font-size:16px;padding:8px 16px">▶ 듣기</button> <span class="help">들은 횟수 ${(st.plays&&st.plays[i])||0}번 · 실전은 1번!</span> <span class="acc help"></span></p>`:`<p class="stem" data-q="${i}">${cur.lc?`<button class="tb" data-play="${i}" style="padding:2px 9px">🔊 전체 듣기</button> <button class="tb" data-plays="${i}" style="padding:2px 9px">🔊 질문만</button> <span class="acc help"></span><br>`:""}${wz(q.s)}${cur.lc&&q.tr?`<br><span class="help">🇰🇷 ${esc(q.tr.split("→")[0].trim())}</span>`:""}</p>`}`;
   if(cur.sheet)h+=`<div class="row4">`;
@@ -1669,5 +1677,5 @@ $("#pdfIn").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)retur
 sel.addEventListener("change",()=>{if(cur.sheet&&!pdfDoc&&!pdfLoading)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{})});
 $("#fileIn").onchange=async e=>{const fs=[...e.target.files];e.target.value="";for(const f of fs)importText(await f.text())};
 sel.onchange=()=>load(sel.value);const last=localStorage.getItem("toeic_last")||SETS[0].id;sel.value=last;load(last);
-const APPV="2026-12-10a";$("#ver").textContent="v12-10a";fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!==APPV)$("#upd").style.display="block"}).catch(()=>{});if(cur.sheet)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{});
+const APPV="2026-12-10b";$("#ver").textContent="v12-10b";fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!==APPV)$("#upd").style.display="block"}).catch(()=>{});if(cur.sheet)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{});
 </script></body></html>
