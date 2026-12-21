@@ -1475,7 +1475,7 @@ function applyKey(d){if(!d||d.app!=="toeic30-key"||!Array.isArray(d.items))retur
  const byN={};for(const it of d.items){if(!it||typeof it!=="object")return false;const n=+it.n;if(!S.qs.some(q=>q.n===n)||byN[n]||!Number.isInteger(it.a)||it.a<0||it.a>3)return false;byN[n]=it}
  if(Object.keys(byN).length!==S.qs.length)return false;
  S.qs.forEach(q=>{const it=byN[q.n];q.a=it.a;for(const f of ["e","k","c","tr","m"])q[f]=String(it[f]||"")});S.keyed=true;return true}
-const COACH={date:"12/21",text:"다시 시작하신다니 반가워요 💪 [사실] 마지막 저장은 12/17 밤이에요(진도 14일차, 앱은 16일차까지). 그래서 오늘도 새 문제는 만들지 않았어요. 🎯 오늘 목표는 딱 하나: 15일차(🎧 Part 3 요리 수업 + Part 5 5문제, 약 10분). 📌 순서: 🔄 새로고침 → ▶ 새로운 학습 시작 → 다 풀면 💾 저장. 16일차(Part 6 사내 공지 + Part 7 숙박 후기)는 여유 있는 날에. [사실] 지난 기록에서 독해(Part 6·7)는 실전 목표 속도 안이었어요 👏 [추측, 확신도 65%] 쉬고 돌아온 첫날은 짧게 끝내는 게 다시 이어 가기 쉬워요. 실전 난이도라 틀려도 괜찮아요 — 해설에서 '왜 틀렸는지' 한 줄만 배우면 그게 실력이에요. 2주 점검은 12/28로 미뤘어요."};
+const COACH={date:"12/22",text:"[사실] 마지막 저장은 12/17 밤이에요(진도 14일차, 앱은 16일차까지). 그래서 오늘도 새 문제는 만들지 않았어요. 🎯 오늘은 딱 5분만: 15일차의 Part 5 5문제만 풀어도 충분해요(Part 3 요리 수업은 내일 해도 돼요). 📌 순서: 🔄 새로고침 → ▶ 새로운 학습 시작 → 풀고 나서 💾 저장(저장해야 제가 채점하고 다음 문제를 맞춰 드려요). [사실] 지난 기록에서 독해(Part 6·7)는 실전 목표 속도 안이었어요 👏 [추측, 확신도 60%] 바쁠 땐 '하루 5분이라도 끊기지 않기'가 30분 몰아서 하기보다 오래가요. 실전 난이도라 틀려도 괜찮아요 — 해설에서 '왜 틀렸는지' 한 줄만 배우면 돼요. 2주 점검은 12/28이에요."};
 const dstr=t=>{const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 function catOf(S,q){if(S.lc)return "🎧 LC Part 2";if(S.lc34)return /Part 4/.test(q.t)?"🎧 LC Part 4":"🎧 LC Part 3";const t=q.t||"";if(/Part 7/.test(t))return "📖 Part 7 독해";if(/Part 6/.test(t))return "Part 6 빈칸";if(/Part 5/.test(t))return "Part 5 (공식 샘플)";
  if(/수동태|동사 형태/.test(t))return "동사 형태·수동태";if(/관계|대명사/.test(t))return "관계사·대명사";if(/어휘|상관/.test(t))return "어휘·짝꿍";if(/전치사|접속사|until|by|Given|Once/i.test(t))return "전치사·접속사";if(/품사|자리/.test(t))return "품사 자리";return t}
@@ -1732,5 +1732,5 @@ $("#pdfIn").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)retur
 sel.addEventListener("change",()=>{if(cur.sheet&&!pdfDoc&&!pdfLoading)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{})});
 $("#fileIn").onchange=async e=>{const fs=[...e.target.files];e.target.value="";for(const f of fs)importText(await f.text())};
 sel.onchange=()=>load(sel.value);const last=localStorage.getItem("toeic_last")||SETS[0].id;sel.value=last;load(last);
-const APPV="2026-12-21a";$("#ver").textContent="v12-21a";fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!==APPV)$("#upd").style.display="block"}).catch(()=>{});if(cur.sheet)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{});
+const APPV="2026-12-22a";$("#ver").textContent="v12-22a";fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(t=>{t=t.trim();if(t&&t!==APPV)$("#upd").style.display="block"}).catch(()=>{});if(cur.sheet)idb("readonly",st=>st.get("ets_pdf")).then(b=>{if(b)openPdf(b)}).catch(()=>{});
 </script></body></html>
